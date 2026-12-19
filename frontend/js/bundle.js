@@ -2778,80 +2778,112 @@
       const heroImg = plate ? plate.querySelector(".hero-plate-img") : null;
       const scanEl = plate ? plate.querySelector(".hero-scanline") : null;
 
-      // ---- Grid -------------------------------------------------------------
-      const cols = 32;
-      const rows = 24;
+      // ---- Fine pixel grid (small square pixels) ----------------------------
+      const cols = 80;
+      const rows = 60;
       const total = cols * rows;
       const cx = cols * 0.56;
       const cy = rows * 0.45;
+      const S = cols / 32; // scale factor for speeds/radii
 
-      // Deterministic hash so the pattern is stable between reloads
+      const TAU = Math.PI * 2;
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
       const hash = (n) => {
         const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
         return s - Math.floor(s);
       };
 
-      const heat = new Float32Array(total); // 0..1 decaying glow per cell
-      const tone = new Uint8Array(total);   // 0 = ivory, 1 = brass, 2 = emerald
+      // ---- Holographic palette: aqua -> cyan -> blue -> violet -> magenta, + gold
+      const HUE_N = 24;
+      const GOLD = HUE_N;
+      const LV = [0.07, 0.16, 0.28, 0.42, 0.6, 0.82];
+      const palette = [];
+      for (let h = 0; h <= HUE_N; h += 1) {
+        const gold = h === GOLD;
+        const hue = gold ? 44 : 150 + (h / (HUE_N - 1)) * 180;
+        palette.push(
+          LV.map((a) => "hsla(" + Math.round(hue) + "," + (gold ? 85 : 96) + "%," + (gold ? 62 : 68) + "%," + a + ")")
+        );
+      }
+      const hueIdx = (deg) => clamp(Math.round(((deg - 150) / 180) * (HUE_N - 1)), 0, HUE_N - 1);
+      const lvlOf = (a) => clamp(Math.floor(a * 6), 0, 5);
+      const CYAN = hueIdx(188);
+      const VIOLET = hueIdx(268);
+      const MAGENTA = hueIdx(310);
 
+      const heat = new Float32Array(total);
+      const heatHue = new Uint8Array(total);
+
+      // Ambient shimmering pixels, denser around the plate core
       const cells = [];
+      const bandCells = [];
       for (let r = 0; r < rows; r += 1) {
         for (let c = 0; c < cols; c += 1) {
           const i = r * cols + c;
           const dist = Math.hypot((c - cx) / cols, (r - cy) / rows);
-          const chance = dist < 0.18 ? 0.62 : dist < 0.34 ? 0.34 : 0.12;
+          const chance = dist < 0.18 ? 0.5 : dist < 0.34 ? 0.26 : 0.09;
           if (hash(i + 1) < chance) {
-            const h2 = hash(i + 97);
             cells.push({
-              i,
               c,
               r,
-              phase: hash(i + 13) * Math.PI * 2,
-              speed: 0.55 + hash(i + 41) * 1.3,
-              tone: h2 < 0.3 ? 1 : h2 < 0.55 ? 2 : 0,
-              size: hash(i + 7) < 0.1 ? 2 : 1, // a few 2x2 "fat pixels"
+              phase: hash(i + 13) * TAU,
+              speed: 0.6 + hash(i + 41) * 1.5,
+              size: hash(i + 7) < 0.05 ? 2 : 1,
+              gold: hash(i + 97) < 0.14,
             });
           }
+          if (hash(i + 555) < 0.4) bandCells.push(i);
         }
       }
 
-      const TONES = [
-        [244, 240, 230], // ivory
-        [224, 195, 108], // brass
-        [86, 176, 128],  // emerald
-      ];
+      function heatAt(c, r, v, h) {
+        if (c < 0 || r < 0 || c >= cols || r >= rows) return;
+        const i = r * cols + c;
+        if (v >= heat[i]) {
+          heat[i] = v;
+          heatHue[i] = h;
+        }
+      }
 
-      // ---- Data packets (bits streaming in to be embedded) ------------------
+      // ---- Data packets streaming in toward the core ------------------------
       const packets = [];
       function spawnPacket(p, initial) {
         const vertical = Math.random() < 0.4;
         p.vertical = vertical;
-        p.dir = 1;
         p.lane = vertical
-          ? Math.max(1, Math.min(cols - 2, Math.round(cx + (Math.random() - 0.5) * cols * 0.7)))
-          : Math.max(1, Math.min(rows - 2, Math.round(cy + (Math.random() - 0.5) * rows * 0.7)));
+          ? clamp(Math.round(cx + (Math.random() - 0.5) * cols * 0.7), 1, cols - 2)
+          : clamp(Math.round(cy + (Math.random() - 0.5) * rows * 0.7), 1, rows - 2);
         const target = vertical ? cy : cx;
-        p.pos = initial ? Math.random() * target : -2 - Math.random() * 6;
-        p.target = target + (Math.random() - 0.5) * 3;
-        p.speed = 6 + Math.random() * 9;
-        p.tone = Math.random() < 0.55 ? 1 : 2;
+        p.pos = initial ? Math.random() * target : -2 - Math.random() * 10;
+        p.target = target + (Math.random() - 0.5) * 6;
+        p.speed = (6 + Math.random() * 9) * S;
+        const roll = Math.random();
+        p.hue = roll < 0.5 ? CYAN : roll < 0.8 ? VIOLET : GOLD;
         p.wait = 0;
-        p.tail = 5 + Math.floor(Math.random() * 4);
+        p.tail = 9 + Math.floor(Math.random() * 8);
       }
-      for (let k = 0; k < 11; k += 1) {
+      for (let k = 0; k < 16; k += 1) {
         const p = {};
         spawnPacket(p, true);
         packets.push(p);
       }
 
-      // ---- Ripples (embedding pulses) ----------------------------------------
+      // ---- Ripples, particles, glitch ---------------------------------------
       const ripples = [];
       let nextPulse = 0.6;
+      const parts = [];
+      let glitch = null;
+      let nextGlitch = 3.5;
 
-      // ---- Pointer ---------------------------------------------------------
-      const pointer = { x: -1, y: -1, inside: false };
+      // ---- Cursor state ------------------------------------------------------
+      const pointer = { x: 0, y: 0, inside: false };
+      const ps = { x: 0, y: 0 }; // smoothed pointer
+      let infl = 0;              // cursor influence 0..1 (eased)
+      const tilt = { x: 0, y: 0 };
+      let lastTiltCss = "";
+      let lastEmit = { x: -999, y: -999 };
 
-      // ---- Pixelate lens (real mosaic of the artwork underneath) -----------
+      // ---- Pixelate lens (real mosaic of the artwork) ------------------------
       const art = document.createElement("canvas");
       art.width = 800;
       art.height = 600;
@@ -2881,61 +2913,82 @@
       let running = false;
       let lastFrame = 0;
       let lastBits = 0;
-      let lastPacketT = 0;
       let visible = true;
-      const FRAME_MS = 1000 / 30; // chunky 30fps cadence suits pixel art
+      const FRAME_MS = 1000 / 30;
 
       function resize() {
-        const rect = canvas.getBoundingClientRect();
+        // clientWidth/Height ignore the 3D tilt transform
+        const w = canvas.clientWidth || canvas.getBoundingClientRect().width;
+        const h = canvas.clientHeight || canvas.getBoundingClientRect().height;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        W = Math.max(1, rect.width);
-        H = Math.max(1, rect.height);
+        W = Math.max(1, w);
+        H = Math.max(1, h);
         canvas.width = Math.max(1, Math.floor(W * dpr));
         canvas.height = Math.max(1, Math.floor(H * dpr));
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
 
-      function heatAt(c, r, v, t) {
-        if (c < 0 || r < 0 || c >= cols || r >= rows) return;
-        const i = r * cols + c;
-        if (v >= heat[i]) {
-          heat[i] = v;
-          tone[i] = t;
-        }
-      }
-
-      function onMove(e) {
+      function toLocal(e) {
         const rect = canvas.getBoundingClientRect();
-        pointer.x = e.clientX - rect.left;
-        pointer.y = e.clientY - rect.top;
+        return {
+          x: ((e.clientX - rect.left) / Math.max(1, rect.width)) * W,
+          y: ((e.clientY - rect.top) / Math.max(1, rect.height)) * H,
+        };
+      }
+      function onMove(e) {
+        const p = toLocal(e);
+        if (!pointer.inside) {
+          ps.x = p.x;
+          ps.y = p.y;
+          lastEmit = { x: p.x, y: p.y };
+        }
+        pointer.x = p.x;
+        pointer.y = p.y;
         pointer.inside = true;
       }
       function onLeave() {
         pointer.inside = false;
       }
+      function burst(x, y) {
+        for (let k = 0; k < 28 && parts.length < 260; k += 1) {
+          const ang = (k / 28) * TAU + Math.random() * 0.3;
+          const sp = 40 + Math.random() * 120;
+          parts.push({
+            x,
+            y,
+            vx: Math.cos(ang) * sp,
+            vy: Math.sin(ang) * sp,
+            life: 0.6 + Math.random() * 0.6,
+            max: 1.2,
+            size: Math.random() < 0.3 ? 4 : 3,
+            hue: Math.random() < 0.25 ? GOLD : Math.floor(CYAN + Math.random() * (MAGENTA - CYAN)),
+          });
+        }
+      }
       function onDown(e) {
-        const rect = canvas.getBoundingClientRect();
+        const p = toLocal(e);
         ripples.push({
-          x: (e.clientX - rect.left) / (rect.width / cols),
-          y: (e.clientY - rect.top) / (rect.height / rows),
+          x: p.x / (W / cols),
+          y: p.y / (H / rows),
           born: performance.now() * 0.001,
-          tone: 1,
           strong: true,
         });
+        burst(p.x, p.y);
       }
       if (plate) {
         plate.addEventListener("pointermove", onMove, { passive: true });
+        plate.addEventListener("pointerenter", onMove, { passive: true });
         plate.addEventListener("pointerleave", onLeave, { passive: true });
+        plate.addEventListener("pointercancel", onLeave, { passive: true });
         plate.addEventListener("pointerdown", onDown, { passive: true });
       }
 
       function drawLens(t, cw, ch) {
         if (!artReady || !mosaicCtx) return;
 
-        const lw = Math.round(cols * 0.34) * cw;
-        const lh = Math.round(rows * 0.34) * ch;
+        const lw = Math.round(cols * 0.3) * cw;
+        const lh = Math.round(rows * 0.3) * ch;
 
-        // Target position: wander on a slow Lissajous path, or follow the pointer
         let tx;
         let ty;
         if (pointer.inside) {
@@ -2945,27 +2998,25 @@
           tx = W * (0.5 + 0.2 * Math.sin(t * 0.21)) - lw / 2;
           ty = H * (0.5 + 0.18 * Math.sin(t * 0.33 + 1.2)) - lh / 2;
         }
-        tx = Math.max(0, Math.min(W - lw, tx));
-        ty = Math.max(0, Math.min(H - lh, ty));
+        tx = clamp(tx, 0, W - lw);
+        ty = clamp(ty, 0, H - lh);
         if (!lens.ready) {
           lens.x = tx;
           lens.y = ty;
           lens.ready = true;
         }
-        lens.x += (tx - lens.x) * 0.12;
-        lens.y += (ty - lens.y) * 0.12;
-        // Snap to the pixel grid so the lens "steps" like a sprite
+        lens.x += (tx - lens.x) * 0.14;
+        lens.y += (ty - lens.y) * 0.14;
         const lx = Math.round(lens.x / cw) * cw;
         const ly = Math.round(lens.y / ch) * ch;
 
-        // Pixelate in -> resolve -> pixelate out, in discrete block sizes
+        // Pixelate in -> resolve -> pixelate out in discrete block sizes
         const period = 7;
         const p = (t % period) / period;
-        const k = 1 - Math.abs(p * 2 - 1); // 0 -> 1 -> 0
-        const levels = [0.25, 0.4, 0.6, 1, 1.6, 2.5];
-        const coarse = 1 - k; // 1 = most pixelated at p=0 / p=1
-        const li = Math.min(levels.length - 1, Math.floor(coarse * levels.length));
-        const block = Math.max(2, Math.round(cw * levels[li]));
+        const k = 1 - Math.abs(p * 2 - 1);
+        const levels = [2, 3, 5, 8, 12, 18];
+        const coarse = 1 - k;
+        const block = levels[Math.min(levels.length - 1, Math.floor(coarse * levels.length))];
 
         const mw = Math.max(1, Math.ceil(lw / block));
         const mh = Math.max(1, Math.ceil(lh / block));
@@ -2975,19 +3026,9 @@
         }
         mosaicCtx.imageSmoothingEnabled = true;
         mosaicCtx.clearRect(0, 0, mw, mh);
-        mosaicCtx.drawImage(
-          art,
-          (lx / W) * 800,
-          (ly / H) * 600,
-          (lw / W) * 800,
-          (lh / H) * 600,
-          0,
-          0,
-          mw,
-          mh
-        );
+        mosaicCtx.drawImage(art, (lx / W) * 800, (ly / H) * 600, (lw / W) * 800, (lh / H) * 600, 0, 0, mw, mh);
 
-        const alpha = 0.18 + 0.72 * Math.min(1, coarse * 1.15);
+        const alpha = 0.2 + 0.7 * Math.min(1, coarse * 1.15);
         ctx.save();
         ctx.beginPath();
         ctx.rect(lx, ly, lw, lh);
@@ -2995,24 +3036,40 @@
         ctx.imageSmoothingEnabled = false;
         ctx.globalAlpha = alpha;
         ctx.drawImage(mosaic, 0, 0, mw, mh, lx, ly, mw * block, mh * block);
-        ctx.globalAlpha = 1;
+        // holographic tint over the mosaic
+        ctx.globalCompositeOperation = "screen";
+        const g = ctx.createLinearGradient(lx, ly, lx + lw, ly + lh);
+        g.addColorStop(0, "rgba(80,240,255,0.30)");
+        g.addColorStop(0.55, "rgba(150,120,255,0.22)");
+        g.addColorStop(1, "rgba(255,90,200,0.26)");
+        ctx.fillStyle = g;
+        ctx.fillRect(lx, ly, lw, lh);
+        // hologram scanlines inside the lens
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 0.22;
+        ctx.fillStyle = "#04120f";
+        for (let y = ly; y < ly + lh; y += 4) ctx.fillRect(lx, y, lw, 1);
         ctx.restore();
 
-        // Corner brackets + tiny readout
-        const b = Math.max(8, Math.round(cw * 0.7));
-        ctx.strokeStyle = "rgba(239, 224, 174, 0.85)";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(lx, ly + b); ctx.lineTo(lx, ly); ctx.lineTo(lx + b, ly);
-        ctx.moveTo(lx + lw - b, ly); ctx.lineTo(lx + lw, ly); ctx.lineTo(lx + lw, ly + b);
-        ctx.moveTo(lx + lw, ly + lh - b); ctx.lineTo(lx + lw, ly + lh); ctx.lineTo(lx + lw - b, ly + lh);
-        ctx.moveTo(lx + b, ly + lh); ctx.lineTo(lx, ly + lh); ctx.lineTo(lx, ly + lh - b);
-        ctx.stroke();
+        // Chromatic-split corner brackets (magenta / cyan)
+        const b = Math.max(8, Math.round(cw * 2));
+        const brackets = (ox, color) => {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(lx + ox, ly + b); ctx.lineTo(lx + ox, ly); ctx.lineTo(lx + b + ox, ly);
+          ctx.moveTo(lx + lw - b + ox, ly); ctx.lineTo(lx + lw + ox, ly); ctx.lineTo(lx + lw + ox, ly + b);
+          ctx.moveTo(lx + lw + ox, ly + lh - b); ctx.lineTo(lx + lw + ox, ly + lh); ctx.lineTo(lx + lw - b + ox, ly + lh);
+          ctx.moveTo(lx + b + ox, ly + lh); ctx.lineTo(lx + ox, ly + lh); ctx.lineTo(lx + ox, ly + lh - b);
+          ctx.stroke();
+        };
+        brackets(-1.5, "rgba(255,80,190,0.7)");
+        brackets(1, "rgba(100,245,255,0.95)");
 
         ctx.font = "600 10px 'JetBrains Mono', ui-monospace, monospace";
-        ctx.fillStyle = "rgba(239, 224, 174, 0.9)";
+        ctx.fillStyle = "rgba(140,250,255,0.95)";
         ctx.textBaseline = "bottom";
-        ctx.fillText("BLK " + String(block).padStart(2, "0") + "px", lx + 2, ly - 4 < 10 ? ly + lh + 12 : ly - 4);
+        ctx.fillText("HOLO·LENS BLK " + String(block).padStart(2, "0") + "px", lx + 2, ly - 4 < 10 ? ly + lh + 12 : ly - 4);
       }
 
       function draw(now) {
@@ -3026,25 +3083,47 @@
         const cw = W / cols;
         const ch = H / rows;
 
-        // --- decay heat (stepped later at draw time)
-        const decay = Math.pow(0.0009, dt); // ~ fades in 0.45s
+        // --- cursor easing + 3D hologram tilt/glare via CSS variables
+        infl += ((pointer.inside ? 1 : 0) - infl) * 0.18;
+        if (pointer.inside) {
+          ps.x += (pointer.x - ps.x) * 0.35;
+          ps.y += (pointer.y - ps.y) * 0.35;
+        }
+        const nx = pointer.inside ? pointer.x / W : 0.5;
+        const ny = pointer.inside ? pointer.y / H : 0.5;
+        tilt.x += (-(ny - 0.5) * 10 - tilt.x) * 0.14;
+        tilt.y += ((nx - 0.5) * 14 - tilt.y) * 0.14;
+        if (plate) {
+          const css = tilt.x.toFixed(2) + "|" + tilt.y.toFixed(2) + "|" + (nx * 100).toFixed(0) + "|" + (ny * 100).toFixed(0);
+          if (css !== lastTiltCss) {
+            lastTiltCss = css;
+            plate.style.setProperty("--holo-rx", tilt.x.toFixed(2) + "deg");
+            plate.style.setProperty("--holo-ry", tilt.y.toFixed(2) + "deg");
+            plate.style.setProperty("--gx", (nx * 100).toFixed(0) + "%");
+            plate.style.setProperty("--gy", (ny * 100).toFixed(0) + "%");
+          }
+        }
+
+        // --- decay heat
+        const decay = Math.pow(0.003, dt);
         for (let i = 0; i < total; i += 1) heat[i] *= decay;
 
-        // --- periodic embedding pulse from the plate core
+        // --- core embedding pulse
         if (t >= nextPulse) {
-          ripples.push({ x: cx, y: cy, born: t, tone: 1, strong: false });
+          ripples.push({ x: cx, y: cy, born: t, strong: false });
           nextPulse = t + 3.4;
         }
         for (let n = ripples.length - 1; n >= 0; n -= 1) {
           const rp = ripples[n];
           const age = t - rp.born;
-          const radius = age * (rp.strong ? 15 : 11);
-          const maxR = rp.strong ? 14 : 22;
+          const radius = age * (rp.strong ? 15 : 11) * S;
+          const maxR = (rp.strong ? 14 : 22) * S;
           if (radius > maxR) {
             ripples.splice(n, 1);
             continue;
           }
           const fade = 1 - radius / maxR;
+          const hRing = clamp(Math.round(CYAN + (1 - fade) * (MAGENTA - CYAN)), 0, HUE_N - 1);
           const x0 = Math.max(0, Math.floor(rp.x - radius - 2));
           const x1 = Math.min(cols - 1, Math.ceil(rp.x + radius + 2));
           const y0 = Math.max(0, Math.floor(rp.y - radius - 2));
@@ -3052,39 +3131,35 @@
           for (let r = y0; r <= y1; r += 1) {
             for (let c = x0; c <= x1; c += 1) {
               const d = Math.hypot(c + 0.5 - rp.x, r + 0.5 - rp.y);
-              if (Math.abs(d - radius) < 0.85) {
-                heatAt(c, r, 0.35 + 0.65 * fade, rp.tone);
-              }
+              if (Math.abs(d - radius) < 1.1) heatAt(c, r, 0.35 + 0.65 * fade, hRing);
             }
           }
         }
 
-        // --- scanline coupling: light up cells the CSS scanline passes over
+        // --- scanline coupling
         if (scanEl) {
           const sr = scanEl.getBoundingClientRect();
           const cr = canvas.getBoundingClientRect();
-          const sy = (sr.top - cr.top) / ch;
-          if (sy > -1 && sy < rows + 1) {
+          const sy = ((sr.top - cr.top) / Math.max(1, cr.height)) * rows;
+          if (sy > -3 && sy < rows + 1) {
             const row = Math.floor(sy);
+            const tk = Math.floor(t * 8);
             for (let c = 0; c < cols; c += 1) {
-              if (hash(c * 3.1 + row * 7.7 + Math.floor(t * 6)) < 0.55) {
-                heatAt(c, row, 0.95, (c + row) % 3 === 0 ? 2 : 1);
-              }
-              if (hash(c * 5.3 + row * 2.9 + Math.floor(t * 6)) < 0.25) {
-                heatAt(c, row - 1, 0.6, 0);
-              }
+              if (hash(c * 3.1 + row * 7.7 + tk) < 0.6) heatAt(c, row, 0.95, (c + row) % 4 === 0 ? VIOLET : CYAN);
+              if (hash(c * 5.3 + row * 2.9 + tk) < 0.45) heatAt(c, row - 1, 0.65, CYAN);
+              if (hash(c * 2.3 + row * 9.1 + tk) < 0.25) heatAt(c, row - 2, 0.4, VIOLET);
             }
           }
         }
 
-        // --- bit-flip sparkles (LSB flips)
-        if (now - lastBits > 110) {
+        // --- bit-flip sparkles
+        if (now - lastBits > 100) {
           lastBits = now;
-          for (let k = 0; k < 7; k += 1) {
+          for (let k = 0; k < 16; k += 1) {
             const c = Math.floor(Math.random() * cols);
             const r = Math.floor(Math.random() * rows);
             const near = Math.hypot((c - cx) / cols, (r - cy) / rows) < 0.4;
-            if (near || Math.random() < 0.3) heatAt(c, r, 1, Math.random() < 0.5 ? 1 : 2);
+            if (near || Math.random() < 0.3) heatAt(c, r, 1, Math.random() < 0.3 ? GOLD : Math.floor(CYAN + Math.random() * (MAGENTA - CYAN)));
           }
         }
 
@@ -3100,74 +3175,212 @@
           for (let s = 0; s < p.tail; s += 1) {
             const q = Math.floor(p.pos) - s;
             const v = 1 - s / p.tail;
-            if (p.vertical) heatAt(p.lane, q, v, p.tone);
-            else heatAt(q, p.lane, v, p.tone);
+            if (p.vertical) heatAt(p.lane, q, v, p.hue);
+            else heatAt(q, p.lane, v, p.hue);
           }
           if (p.pos >= p.target) {
-            // absorbed into the image: burst of pixels around the impact
             const bx = p.vertical ? p.lane : Math.round(p.target);
             const by = p.vertical ? Math.round(p.target) : p.lane;
-            for (let dy = -2; dy <= 2; dy += 1) {
-              for (let dx = -2; dx <= 2; dx += 1) {
+            for (let dy = -4; dy <= 4; dy += 1) {
+              for (let dx = -4; dx <= 4; dx += 1) {
                 const d = Math.hypot(dx, dy);
-                if (d <= 2.2 && Math.random() < 0.75) heatAt(bx + dx, by + dy, 1 - d / 3, p.tone);
+                if (d <= 4.2 && Math.random() < 0.7) heatAt(bx + dx, by + dy, 1 - d / 5, p.hue);
               }
             }
             p.wait = 0.4 + Math.random() * 1.8;
           }
         }
 
-        // --- pointer trail
+        // --- cursor: pixel heat + particle trail
         if (pointer.inside) {
           const pc = Math.floor(pointer.x / cw);
           const pr = Math.floor(pointer.y / ch);
-          for (let dy = -1; dy <= 1; dy += 1) {
-            for (let dx = -1; dx <= 1; dx += 1) {
-              const d = Math.abs(dx) + Math.abs(dy);
-              if (d < 3) heatAt(pc + dx, pr + dy, d === 0 ? 1 : d === 1 ? 0.7 : 0.4, d === 0 ? 0 : 1);
+          const hb = Math.floor(t * 10);
+          for (let dy = -2; dy <= 2; dy += 1) {
+            for (let dx = -2; dx <= 2; dx += 1) {
+              const d = Math.hypot(dx, dy);
+              if (d <= 2.3) heatAt(pc + dx, pr + dy, d < 0.5 ? 1 : 0.8 - d * 0.22, (hb + Math.floor(d * 3)) % HUE_N);
             }
           }
+          const moved = Math.hypot(pointer.x - lastEmit.x, pointer.y - lastEmit.y);
+          if (moved > 3) {
+            const n = Math.min(5, 1 + Math.floor(moved / 8));
+            for (let k = 0; k < n && parts.length < 260; k += 1) {
+              parts.push({
+                x: pointer.x + (Math.random() - 0.5) * 8,
+                y: pointer.y + (Math.random() - 0.5) * 8,
+                vx: (Math.random() - 0.5) * 50,
+                vy: (Math.random() - 0.5) * 50 - 14,
+                life: 0.5 + Math.random() * 0.6,
+                max: 1.1,
+                size: Math.random() < 0.25 ? 4 : 3,
+                hue: Math.random() < 0.2 ? GOLD : Math.floor(CYAN + Math.random() * (MAGENTA - CYAN)),
+              });
+            }
+            lastEmit = { x: pointer.x, y: pointer.y };
+          }
+        }
+        for (let n = parts.length - 1; n >= 0; n -= 1) {
+          const q = parts[n];
+          q.life -= dt;
+          if (q.life <= 0) {
+            parts.splice(n, 1);
+            continue;
+          }
+          q.x += q.vx * dt;
+          q.y += q.vy * dt;
+          q.vx *= 0.96;
+          q.vy *= 0.96;
+        }
+
+        // --- horizontal holographic interference glitch
+        if (!glitch && t >= nextGlitch) {
+          glitch = {
+            row: Math.floor(Math.random() * rows * 0.8),
+            h: 3 + Math.floor(Math.random() * 9),
+            shift: (Math.random() < 0.5 ? -1 : 1) * (2 + Math.floor(Math.random() * 4)),
+            until: t + 0.2,
+          };
+        }
+        if (glitch && t > glitch.until) {
+          glitch = null;
+          nextGlitch = t + 4 + Math.random() * 5;
         }
 
         // ================= render =================
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 1;
         ctx.clearRect(0, 0, W, H);
 
-        // Pixelate lens first (sits under the glowing pixels)
         drawLens(t, cw, ch);
 
-        // Ambient shimmering pixels, quantized to 5 brightness steps
+        ctx.globalCompositeOperation = "lighter"; // additive hologram glow
+
+        // Iridescent sheen band sweeping diagonally across the whole plate
+        for (let n = 0; n < bandCells.length; n += 1) {
+          const i = bandCells[n];
+          const c = i % cols;
+          const r = (i - c) / cols;
+          const sv = (((c + r * 0.8 - t * 16) % 90) + 90) % 90;
+          if (sv >= 11) continue;
+          const bnd = 1 - sv / 11;
+          const hh = clamp(Math.round(CYAN + (1 - bnd) * (MAGENTA - CYAN) * 0.8), 0, HUE_N - 1);
+          ctx.fillStyle = palette[hh][lvlOf(0.15 + bnd * 0.6)];
+          ctx.fillRect(Math.round(c * cw), Math.round(r * ch), Math.ceil(cw) - 1, Math.ceil(ch) - 1);
+        }
+
+        // Ambient pixels with cursor warp + glitch displacement
+        const R = W * 0.17;
+        const R2 = R * R;
         for (let n = 0; n < cells.length; n += 1) {
           const cell = cells[n];
           const wave = (Math.sin(t * cell.speed + cell.phase) + 1) * 0.5;
-          const stepped = Math.floor(wave * 5) / 5;
-          const base = 0.05 + stepped * 0.3;
-          const h = heat[cell.i];
-          const a = Math.min(1, base + h * 0.7);
-          const col = h > 0.25 ? TONES[tone[cell.i]] : TONES[cell.tone];
-          ctx.fillStyle = "rgba(" + col[0] + "," + col[1] + "," + col[2] + "," + a.toFixed(2) + ")";
-          const px = Math.floor(cell.c * cw) + 1;
-          const py = Math.floor(cell.r * ch) + 1;
-          const sz = cell.size;
-          ctx.fillRect(px, py, Math.ceil(cw * sz) - 2, Math.ceil(ch * sz) - 2);
+          let a = 0.1 + Math.floor(wave * 4) * 0.12;
+          let hh = cell.gold ? GOLD : Math.floor(3 + 14 * (0.5 + 0.5 * Math.sin(cell.c * 0.09 + cell.r * 0.06 - t * 0.5)));
+          const bx = cell.c * cw;
+          const by = cell.r * ch;
+          let ox = 0;
+          let oy = 0;
+
+          if (infl > 0.02) {
+            const dx = bx + cw * 0.5 - ps.x;
+            const dy = by + ch * 0.5 - ps.y;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < R2) {
+              const d = Math.sqrt(d2) || 1;
+              let f = 1 - d / R;
+              f *= f;
+              const push = f * cw * 6 * infl; // pixels are pushed away from the cursor
+              ox = (dx / d) * push;
+              oy = (dy / d) * push;
+              a += f * 0.7 * infl;
+              if (f > 0.04) hh = (((Math.floor(d * 0.18 - t * 9) % HUE_N) + HUE_N) % HUE_N);
+            }
+          }
+          if (glitch && cell.r >= glitch.row && cell.r < glitch.row + glitch.h) ox += glitch.shift * cw;
+
+          ctx.fillStyle = palette[hh][lvlOf(a)];
+          ctx.fillRect(
+            Math.round(bx + ox),
+            Math.round(by + oy),
+            Math.ceil(cw * cell.size) - 1,
+            Math.ceil(ch * cell.size) - 1
+          );
         }
 
-        // Pure heat pixels (packets, ripples, scan, pointer) on cells outside the ambient set
+        // Heat pixels (packets, ripples, scan, cursor, sparkles), 4 glow steps
+        const pw = Math.ceil(cw) - 1;
+        const ph = Math.ceil(ch) - 1;
         for (let i = 0; i < total; i += 1) {
           const h = heat[i];
           if (h < 0.08) continue;
-          const q = Math.ceil(h * 4) / 4; // 4 discrete glow steps
-          const col = TONES[tone[i]];
+          const q = Math.ceil(h * 4) / 4;
           const c = i % cols;
           const r = (i - c) / cols;
-          ctx.fillStyle = "rgba(" + col[0] + "," + col[1] + "," + col[2] + "," + (q * 0.85).toFixed(2) + ")";
-          ctx.fillRect(Math.floor(c * cw) + 1, Math.floor(r * ch) + 1, Math.ceil(cw) - 2, Math.ceil(ch) - 2);
+          let x = Math.round(c * cw);
+          const y = Math.round(r * ch);
+          if (glitch && r >= glitch.row && r < glitch.row + glitch.h) x += Math.round(glitch.shift * cw);
+          ctx.fillStyle = palette[heatHue[i]][lvlOf(q * 0.95)];
+          ctx.fillRect(x, y, pw, ph);
           if (q >= 1) {
-            // hot pixel gets a bright core
-            ctx.fillStyle = "rgba(255, 250, 230, 0.9)";
-            const m = Math.max(2, Math.floor(cw * 0.3));
-            ctx.fillRect(Math.floor(c * cw) + 1 + m, Math.floor(r * ch) + 1 + m, Math.ceil(cw) - 2 - m * 2, Math.ceil(ch) - 2 - m * 2);
+            // chromatic aberration + bright core on hot pixels
+            ctx.fillStyle = "rgba(255,70,150,0.55)";
+            ctx.fillRect(x - 1, y, pw, ph);
+            ctx.fillStyle = "rgba(70,225,255,0.55)";
+            ctx.fillRect(x + 1, y, pw, ph);
+            ctx.fillStyle = "rgba(255,255,255,0.85)";
+            ctx.fillRect(x + 1, y + 1, Math.max(1, pw - 2), Math.max(1, ph - 2));
           }
         }
+
+        // Cursor trail particles (square, grid-snapped)
+        for (let n = 0; n < parts.length; n += 1) {
+          const q = parts[n];
+          const sz = q.size;
+          ctx.fillStyle = palette[q.hue][lvlOf(q.life / q.max)];
+          ctx.fillRect(Math.round(q.x / sz) * sz, Math.round(q.y / sz) * sz, sz, sz);
+        }
+
+        // Holographic targeting reticle made of pixels
+        if (infl > 0.05) {
+          const lv = lvlOf(0.35 + infl * 0.6);
+          const ring = (count, rad, spin, hue) => {
+            ctx.fillStyle = palette[hue][lv];
+            for (let k = 0; k < count; k += 1) {
+              const ang = spin + (k / count) * TAU;
+              ctx.fillRect(
+                Math.round((ps.x + Math.cos(ang) * rad) / cw) * cw,
+                Math.round((ps.y + Math.sin(ang) * rad) / ch) * ch,
+                pw,
+                ph
+              );
+            }
+          };
+          ring(22, cw * 7, t * 1.4, CYAN);
+          ring(12, cw * 3.8, -t * 2.2, MAGENTA);
+          ctx.fillStyle = palette[GOLD][lv];
+          for (let k = 0; k < 4; k += 1) {
+            const ang = (k * TAU) / 4 + Math.PI / 4;
+            for (let s = 0; s < 3; s += 1) {
+              ctx.fillRect(
+                Math.round((ps.x + Math.cos(ang) * (cw * 9 + s * cw)) / cw) * cw,
+                Math.round((ps.y + Math.sin(ang) * (cw * 9 + s * cw)) / ch) * ch,
+                pw,
+                ph
+              );
+            }
+          }
+          ctx.fillStyle = "rgba(255,255,255,0.9)";
+          ctx.fillRect(Math.round(ps.x / cw) * cw, Math.round(ps.y / ch) * ch, pw, ph);
+        }
+
+        // Interference bar during a glitch
+        if (glitch) {
+          ctx.fillStyle = "rgba(90,230,255,0.07)";
+          ctx.fillRect(0, glitch.row * ch, W, glitch.h * ch);
+        }
+
+        ctx.globalCompositeOperation = "source-over";
       }
 
       function start() {

@@ -181,6 +181,9 @@
   background-color: #0a0e0b;
   border: 1px solid rgba(224, 195, 108, 0.45);
   cursor: crosshair;
+  touch-action: pan-y;
+  transform: perspective(900px) rotateX(var(--holo-rx, 0deg)) rotateY(var(--holo-ry, 0deg));
+  will-change: transform;
   box-shadow:
     0 40px 90px -20px rgba(0, 0, 0, 0.8),
     0 0 0 6px rgba(244, 240, 230, 0.03),
@@ -192,7 +195,14 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.08) 0%, transparent 32%, transparent 68%, rgba(199, 165, 66, 0.07) 100%);
+  background:
+    radial-gradient(circle at var(--gx, 62%) var(--gy, 38%), rgba(120, 255, 235, 0.22), rgba(190, 120, 255, 0.1) 26%, transparent 52%),
+    linear-gradient(115deg, transparent 32%, rgba(120, 255, 235, 0.1) 42%, rgba(200, 130, 255, 0.12) 50%, rgba(255, 215, 120, 0.09) 58%, transparent 68%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.08) 0%, transparent 32%, transparent 68%, rgba(199, 165, 66, 0.07) 100%);
+  background-size: auto, 260% 100%, auto;
+  background-repeat: no-repeat;
+  background-position: 0 0, 100% 0, 0 0;
+  animation: sp-holo-sheen 7s steps(28) infinite;
 }
 
 .hero-plate-img {
@@ -209,6 +219,7 @@
   pointer-events: none;
   opacity: 1;
   image-rendering: pixelated;
+  mix-blend-mode: screen;
 }
 
 /* Precision percentage-based scanline traversing full height at any screen size */
@@ -217,8 +228,8 @@
   inset-inline: 0;
   top: -2%;
   height: 2px;
-  background: linear-gradient(90deg, transparent 5%, rgba(239, 224, 174, 0.85) 50%, transparent 95%);
-  box-shadow: 0 0 22px 2px rgba(199, 165, 66, 0.45);
+  background: linear-gradient(90deg, transparent 5%, rgba(170, 250, 255, 0.9) 50%, transparent 95%);
+  box-shadow: 0 0 22px 2px rgba(90, 230, 255, 0.5), 0 0 40px 4px rgba(190, 110, 255, 0.2);
   pointer-events: none;
   animation: sp-hero-scan 8.2s var(--ease-editorial) infinite;
 }
@@ -290,21 +301,21 @@
   color: var(--ivory);
 }
 
-/* ---------- Pixel-art enhancements ---------------------------------- */
+/* ---------- Pixellated holographic enhancements ----------------------- */
 
-/* Pixelated trailing glow behind the scanline (banded, not smooth) */
+/* Banded (pixelated) trailing glow behind the scanline */
 .hero-scanline::after {
   content: "";
   position: absolute;
   inset-inline: 0;
   bottom: 100%;
   height: 72px;
-  background: linear-gradient(to top, rgba(224, 195, 108, 0.22), transparent);
-  -webkit-mask-image: repeating-linear-gradient(to top, #000 0 6px, transparent 6px 9px);
-  mask-image: repeating-linear-gradient(to top, #000 0 6px, transparent 6px 9px);
+  background: linear-gradient(to top, rgba(90, 230, 255, 0.24), transparent);
+  -webkit-mask-image: repeating-linear-gradient(to top, #000 0 5px, transparent 5px 8px);
+  mask-image: repeating-linear-gradient(to top, #000 0 5px, transparent 5px 8px);
 }
 
-/* Fine pixel-grid shimmer over the whole plate */
+/* Fine pixel grid (matches the 80x60 canvas grid) + hologram scanlines */
 .hero-plate::before {
   content: "";
   position: absolute;
@@ -312,20 +323,42 @@
   z-index: 1;
   pointer-events: none;
   background-image:
-    linear-gradient(rgba(244, 240, 230, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(244, 240, 230, 0.045) 1px, transparent 1px);
-  background-size: 3.125% 4.1667%;
+    linear-gradient(rgba(150, 245, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(150, 245, 255, 0.04) 1px, transparent 1px),
+    repeating-linear-gradient(to bottom, rgba(120, 240, 255, 0.05) 0 1px, transparent 1px 4px);
+  background-size: 1.25% 1.6667%, 1.25% 1.6667%, auto;
   mix-blend-mode: screen;
   animation: sp-pixel-grid 6s steps(6, end) infinite;
 }
 
 @keyframes sp-pixel-grid {
-  0%, 100% { opacity: 0.35; }
-  50% { opacity: 0.9; }
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
 }
 
-/* Stepped breathing glow around the frame */
+/* Stepped iridescent sheen sweeping across the plate */
+@keyframes sp-holo-sheen {
+  from { background-position: 0 0, 100% 0, 0 0; }
+  to   { background-position: 0 0, 0% 0, 0 0; }
+}
+
+/* Slight holographic tint and rare flicker on the artwork underneath */
+.hero-plate-img {
+  filter: saturate(1.15) contrast(1.05) hue-rotate(-6deg);
+  animation: sp-holo-flicker 6s steps(1, end) infinite;
+}
+
+@keyframes sp-holo-flicker {
+  0%, 100% { opacity: 1; filter: saturate(1.15) contrast(1.05) hue-rotate(-6deg); }
+  31% { opacity: 0.92; }
+  32% { opacity: 1; }
+  63% { opacity: 0.88; filter: saturate(1.5) contrast(1.1) hue-rotate(28deg); }
+  64% { opacity: 1; filter: saturate(1.15) contrast(1.05) hue-rotate(-6deg); }
+}
+
+/* Stepped breathing cyan/violet glow around the frame */
 .hero-visual-frame::before {
+  background: radial-gradient(circle at 50% 45%, rgba(90, 230, 255, 0.2), rgba(150, 100, 255, 0.16) 45%, transparent 72%);
   animation: sp-frame-glow 5s steps(8, end) infinite alternate;
 }
 
@@ -335,8 +368,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hero-plate,
   .hero-plate::before,
+  .hero-plate::after,
+  .hero-plate-img,
   .hero-visual-frame::before {
     animation: none;
+  }
+
+  .hero-plate {
+    transform: none;
   }
 }
