@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none" role="img" aria-label="Abstract optical pixel density study">
+  <defs>
+    <radialGradient id="ambient" cx="62%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#224E32" stop-opacity="0.85"/>
+      <stop offset="52%" stop-color="#142219" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#10120F" stop-opacity="1"/>
+    </radialGradient>
+    <radialGradient id="brassGlow" cx="56%" cy="45%" r="36%">
+      <stop offset="0%" stop-color="#C7A542" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#C7A542" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="fineGrid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#F4F0E6" stroke-opacity="0.065" stroke-width="0.75"/>
+    </pattern>
+    <linearGradient id="bandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F4F0E6" stop-opacity="0.08"/>
+      <stop offset="50%" stop-color="#C7A542" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#173A24" stop-opacity="0.04"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="600" fill="url(#ambient)"/>
+  <rect width="800" height="600" fill="url(#brassGlow)"/>
+  <rect width="800" height="600" fill="url(#fineGrid)"/>
+
+  <!-- Curated architectural strata representing tonal texture regions -->
+  <g opacity="0.92">
+    <rect x="80" y="80" width="80" height="80" fill="#173A24" fill-opacity="0.35"/>
+    <rect x="160" y="80" width="80" height="80" fill="#173A24" fill-opacity="0.52"/>
+    <rect x="240" y="80" width="80" height="80" fill="#1D472D" fill-opacity="0.45"/>
+    <rect x="320" y="80" width="80" height="80" fill="#235435" fill-opacity="0.5"/>
+    <rect x="400" y="80" width="80" height="80" fill="#C7A542" fill-opacity="0.12"/>
+    <rect x="480" y="80" width="80" height="80" fill="#1F4A2F" fill-opacity="0.6"/>
+    <rect x="560" y="80" width="80" height="80" fill="#173A24" fill-opacity="0.4"/>
+    <rect x="640" y="80" width="80" height="80" fill="#10120F" fill-opacity="0.35"/>
+
+    <rect x="80" y="160" width="80" height="80" fill="#14321F" fill-opacity="0.4"/>
+    <rect x="160" y="160" width="80" height="80" fill="#245335" fill-opacity="0.65"/>
+    <rect x="240" y="160" width="80" height="80" fill="#2F6643" fill-opacity="0.55"/>
+    <rect x="320" y="160" width="80" height="80" fill="#C7A542" fill-opacity="0.22"/>
+    <rect x="400" y="160" width="80" height="80" fill="#2D6241" fill-opacity="0.72"/>
+    <rect x="480" y="160" width="80" height="80" fill="#3C744F" fill-opacity="0.48"/>
+    <rect x="560" y="160" width="80" height="80" fill="#1D442B" fill-opacity="0.62"/>
+    <rect x="640" y="160" width="80" height="80" fill="#142F1E" fill-opacity="0.36"/>
+
+    <rect x="80" y="240" width="80" height="80" fill="#173A24" fill-opacity="0.28"/>
+    <rect x="160" y="240" width="80" height="80" fill="#1D462C" fill-opacity="0.58"/>
+    <rect x="240" y="240" width="80" height="80" fill="#C7A542" fill-opacity="0.18"/>
+    <rect x="320" y="240" width="80" height="80" fill="#376F4B" fill-opacity="0.68"/>
+    <rect x="400" y="240" width="80" height="80" fill="#C7A542" fill-opacity="0.42"/>
+    <rect x="480" y="240" width="80" height="80" fill="#2E6342" fill-opacity="0.78"/>
+    <rect x="560" y="240" width="80" height="80" fill="#235034" fill-opacity="0.5"/>
+    <rect x="640" y="240" width="80" height="80" fill="#163521" fill-opacity="0.32"/>
+
+    <rect x="80" y="320" width="80" height="80" fill="#122719" fill-opacity="0.42"/>
+    <rect x="160" y="320" width="80" height="80" fill="#1B4128" fill-opacity="0.48"/>
+    <rect x="240" y="320" width="80" height="80" fill="#285B3B" fill-opacity="0.7"/>
+    <rect x="320" y="320" width="80" height="80" fill="#C7A542" fill-opacity="0.34"/>
+    <rect x="400" y="320" width="80" height="80" fill="#3F7853" fill-opacity="0.52"/>
+    <rect x="480" y="320" width="80" height="80" fill="#235235" fill-opacity="0.6"/>
+    <rect x="560" y="320" width="80" height="80" fill="#C7A542" fill-opacity="0.16"/>
+    <rect x="640" y="320" width="80" height="80" fill="#15321F" fill-opacity="0.38"/>
+
+    <rect x="160" y="400" width="80" height="80" fill="#173A24" fill-opacity="0.35"/>
+    <rect x="240" y="400" width="80" height="80" fill="#1F4A2E" fill-opacity="0.5"/>
+    <rect x="320" y="400" width="80" height="80" fill="#285B3B" fill-opacity="0.44"/>
+    <rect x="400" y="400" width="80" height="80" fill="#1C422A" fill-opacity="0.55"/>
+    <rect x="480" y="400" width="80" height="80" fill="#173A24" fill-opacity="0.42"/>
+    <rect x="560" y="400" width="80" height="80" fill="#122C1B" fill-opacity="0.35"/>
+  </g>
+
+  <!-- Subtle diagonal tonal plate -->
+  <polygon points="120,520 560,60 700,60 260,520" fill="url(#bandGrad)"/>
+
+  <!-- Fine optical pixel sub-divisions -->
+  <g stroke="#F4F0E6" stroke-opacity="0.16" stroke-width="1">
+    <rect x="320" y="160" width="40" height="40"/>
+    <rect x="360" y="200" width="40" height="40"/>
+    <rect x="400" y="240" width="20" height="20"/>
+    <rect x="420" y="260" width="20" height="20"/>
+    <rect x="440" y="240" width="40" height="40"/>
+    <rect x="280" y="280" width="40" height="40"/>
+    <rect x="320" y="320" width="40" height="40"/>
+    <rect x="480" y="200" width="40" height="40"/>
+  </g>
+
+  <!-- Highlighted antique brass sample nodes -->
+  <g fill="#C7A542">
+    <rect x="336" y="176" width="8" height="8" fill-opacity="0.9"/>
+    <rect x="416" y="256" width="8" height="8" fill-opacity="0.95"/>
+    <rect x="456" y="276" width="6" height="6" fill-opacity="0.72"/>
+    <rect x="296" y="296" width="6" height="6" fill-opacity="0.68"/>
+    <rect x="356" y="336" width="8" height="8" fill-opacity="0.82"/>
+    <rect x="576" y="336" width="6" height="6" fill-opacity="0.65"/>
+    <rect x="216" y="216" width="5" height="5" fill-opacity="0.6"/>
+  </g>
+
+  <!-- Precision optical reticles -->
+  <g stroke="#C7A542" stroke-opacity="0.52" stroke-width="1.2">
+    <path d="M 60 92 L 60 60 L 92 60"/>
+    <path d="M 708 60 L 740 60 L 740 92"/>
+    <path d="M 60 508 L 60 540 L 92 540"/>
+    <path d="M 708 540 L 740 540 L 740 508"/>
+  </g>
+  <g stroke="#F4F0E6" stroke-opacity="0.22" stroke-width="0.9">
+    <line x1="400" y1="40" x2="400" y2="560" stroke-dasharray="3 7"/>
+    <line x1="40" y1="300" x2="760" y2="300" stroke-dasharray="3 7"/>
+    <circle cx="420" cy="260" r="88"/>
+    <circle cx="420" cy="260" r="142" stroke-opacity="0.12"/>
+  </g>
+</svg>

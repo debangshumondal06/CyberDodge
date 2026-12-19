@@ -1,0 +1,92 @@
+/* ==========================================================================
+   Component — Server-Returned Metric Cards (Precision Instrument Readouts)
+   No fabricated example values are ever rendered in live results.
+   ========================================================================== */
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.metric-card {
+  position: relative;
+  display: grid;
+  gap: 0.5rem;
+  padding: clamp(1.3rem, 2.5vw, 1.65rem);
+  border: 1px solid var(--ivory-border-strong);
+  border-top: 2px solid var(--brass);
+  border-radius: var(--radius-md);
+  background: var(--glass-light-bg);
+  box-shadow: var(--glass-light-specular), var(--shadow-xs);
+  transition: transform var(--dur-base) var(--ease-editorial),
+              box-shadow var(--dur-base) var(--ease-editorial),
+              border-color var(--dur-base) var(--ease-editorial);
+}
+
+.metric-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(199, 165, 66, 0.6);
+  box-shadow: var(--glass-light-specular), var(--shadow-md);
+}
+
+.metric-label {
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--brass-muted);
+}
+
+.metric-value {
+  font-family: var(--font-mono);
+  font-size: clamp(1.45rem, 2.3vw, 1.95rem);
+  font-weight: 700;
+  color: var(--text-on-light);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+.metric-unit {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-on-light-subtle);
+  margin-left: 0.35rem;
+}
+
+.metric-interpretation {
+  font-size: var(--text-xs);
+  font-weight: 400;
+  color: var(--text-on-light-muted);
+  line-height: 1.55;
+}
+
+.metric-help {
+  margin-top: 0.35rem;
+  border-top: 1px solid var(--ivory-border);
+  padding-top: 0.55rem;
+}
+
+.metric-help summary {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--forest);
+  cursor: pointer;
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.metric-help summary::-webkit-details-marker {
+  display: none;
+}
+
+.metric-help p {
+  margin-top: 0.45rem;
+  font-size: var(--text-xs);
+  line-height: 1.58;
+  color: var(--text-on-light-muted);
+}

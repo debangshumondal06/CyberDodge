@@ -1,0 +1,107 @@
+/* ==========================================================================
+   Section 04 — Recover a Message Workflow (Dark Liquid-Obsidian Vault)
+   Distinct, unmistakable dark instrument chamber separate from Hide.
+   ========================================================================== */
+
+.recover-section {
+  position: relative;
+  background:
+    radial-gradient(ellipse 65% 55% at 12% 24%, rgba(31, 79, 49, 0.34), transparent 58%),
+    radial-gradient(ellipse 55% 48% at 88% 76%, rgba(199, 165, 66, 0.1), transparent 54%),
+    var(--ink-deep);
+  color: var(--text-on-dark);
+  border-top: 1px solid rgba(199, 165, 66, 0.22);
+  border-bottom: 1px solid rgba(199, 165, 66, 0.22);
+}
+
+.recover-section::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(244, 240, 230, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(244, 240, 230, 0.025) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 50%, black 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 50%, black 35%, transparent 100%);
+}
+
+.recover-card-stack {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.recover-section .workflow-panel-header {
+  border-bottom-color: var(--ink-border);
+}
+
+.recover-guidance-list {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.recover-rule-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--ink-border);
+}
+
+.recover-rule-item:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.recover-rule-num {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--brass-bright);
+  border: 1px solid var(--brass-border);
+  background: rgba(199, 165, 66, 0.1);
+}
+
+.recover-rule-item h3 {
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--ivory);
+  margin-bottom: 0.28rem;
+}
+
+.recover-rule-item p {
+  font-size: 0.8rem;
+  font-weight: 400;
+  line-height: 1.62;
+  color: var(--text-on-dark-muted);
+}
+
+.recover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--ink-border);
+}
+
+.recover-processing-banner {
+  display: grid;
+  gap: var(--space-3);
+  padding: 1.1rem 1.25rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--brass-border);
+  background: rgba(199, 165, 66, 0.12);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--ivory);
+  font-size: var(--text-sm);
+}

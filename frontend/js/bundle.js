@@ -1,0 +1,3006 @@
+/**
+ * SecurePixel — Classic (non-module) Runtime Bundle (CV-P03-021)
+ * Generated from the modular ES files in frontend/js/ so that opening
+ * index.html directly via file:// (double-click) OR via FastAPI HTTP works
+ * identically with zero CORS module errors.
+ */
+(function () {
+  "use strict";
+  const __spFactories = Object.create(null);
+  const __spCache = Object.create(null);
+
+  function __spRequire(id) {
+    if (__spCache[id]) return __spCache[id];
+    const fn = __spFactories[id];
+    if (!fn) throw new Error("SecurePixel bundle missing module: " + id);
+    const mod = fn(__spRequire) || {};
+    __spCache[id] = mod;
+    return mod;
+  }
+
+  __spFactories["config.js"] = function (__spRequire) {
+    /**
+     * SecurePixel — Non-secret UI & Backend API Contract Configuration (CV-P03-021)
+     * Mirrors the verified FastAPI backend contract in backend/main.py & schemas.py.
+     * Do NOT store secrets, credentials, or user data here.
+     */
+
+    const runtimeOverride = typeof window !== "undefined" ? (window.__SECUREPIXEL_CONFIG__ || {}) : {};
+
+    function resolveApiBaseUrl() {
+      if (typeof runtimeOverride.apiBaseUrl === "string") {
+        return runtimeOverride.apiBaseUrl.replace(/\/+$/, "");
+      }
+      if (typeof window !== "undefined" && window.location.protocol === "file:") {
+        return "http://127.0.0.1:8000";
+      }
+      return "";
+    }
+
+    const APP_CONFIG = Object.freeze({
+      projectCode: "CV-P03-021",
+      projectName: "SecurePixel",
+      prototypeVersion: "1.0.0",
+      apiBaseUrl: resolveApiBaseUrl(),
+      requestTimeoutMs: 45_000,
+      healthTimeoutMs: 6_000,
+
+      endpoints: Object.freeze({
+        health: "/api/health",
+        hide: "/api/hide",
+        extract: "/api/extract",
+        history: "/api/history",
+        downloads: "/downloads",
+      }),
+
+      // Verified backend input constraints (client checks are usability hints only; server is authoritative)
+      upload: Object.freeze({
+        allowedExtensions: Object.freeze([".png", ".bmp"]),
+        allowedMimeTypes: Object.freeze(["image/png", "image/bmp", "image/x-ms-bmp", "image/x-bmp"]),
+        acceptAttribute: ".png,.bmp,image/png,image/bmp",
+        maxFileSizeBytes: 10 * 1024 * 1024, // 10 MB
+        minWidthPx: 8,
+        minHeightPx: 8,
+      }),
+
+      credentials: Object.freeze({
+        required: true,
+        minLength: 8,
+        algorithmLabel: "AES-256-GCM (scrypt-derived key)",
+      }),
+
+      // Verified retention behavior sourced from README.md & backend/main.py
+      privacy: Object.freeze({
+        plaintextStored: false,
+        passwordStored: false,
+        stegoOutputSavedOnServer: true,
+        stegoOutputLocation: "backend/uploads/",
+        metadataHistoryLogged: true,
+      }),
+
+      // Dev-only toggle: never enabled by default; never silently replaces backend
+      devMockMode: Boolean(runtimeOverride.devMockMode),
+    });
+
+    return { APP_CONFIG };
+
+  };
+
+  __spFactories["utils/formatters.js"] = function (__spRequire) {
+    /**
+     * SecurePixel — Formatting Utilities
+     */
+
+    function formatBytes(bytes) {
+      const value = Number(bytes);
+      if (!Number.isFinite(value) || value < 0) return "—";
+      if (value < 1024) return `${Math.round(value)} B`;
+      if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
+      return `${(value / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function formatNumber(value, decimals = 2) {
+      const num = Number(value);
+      if (!Number.isFinite(num)) return "—";
+      return num.toLocaleString(undefined, {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      });
+    }
+
+    function formatUtf8ByteLength(text) {
+      if (typeof text !== "string") return 0;
+      try {
+        return new TextEncoder().encode(text).length;
+      } catch {
+        return text.length;
+      }
+    }
+
+    function formatTimestamp(isoString) {
+      if (!isoString) return "—";
+      const date = new Date(isoString);
+      if (Number.isNaN(date.getTime())) return "—";
+      return date.toLocaleString(undefined, {
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    }
+
+    function truncateFilename(name, maxLen = 34) {
+      const str = String(name || "");
+      if (str.length <= maxLen) return str;
+      const extIndex = str.lastIndexOf(".");
+      if (extIndex > 0 && str.length - extIndex <= 6) {
+        const ext = str.slice(extIndex);
+        return `${str.slice(0, maxLen - ext.length - 3)}...${ext}`;
+      }
+      return `${str.slice(0, maxLen - 3)}...`;
+    }
+
+    return { formatBytes, formatNumber, formatUtf8ByteLength, formatTimestamp, truncateFilename };
+
+  };
+
+  __spFactories["utils/cleanup.js"] = function (__spRequire) {
+    /**
+     * SecurePixel — Cleanup & Memory Hygiene Utilities
+     * Revokes temporary object URLs and clears sensitive values from inputs/memory.
+     */
+
+    const trackedUrls = new Set();
+
+    function createTrackedObjectUrl(fileOrBlob) {
+      const url = URL.createObjectURL(fileOrBlob);
+      trackedUrls.add(url);
+      return url;
+    }
+
+    function revokeTrackedObjectUrl(url) {
+      if (!url || typeof url !== "string" || !url.startsWith("blob:")) return;
+      if (trackedUrls.has(url)) {
+        URL.revokeObjectURL(url);
+        trackedUrls.delete(url);
+      }
+    }
+
+    function revokeAllObjectUrls() {
+      trackedUrls.forEach((url) => URL.revokeObjectURL(url));
+      trackedUrls.clear();
+    }
+
+    function clearInputElement(inputEl) {
+      if (!inputEl) return;
+      inputEl.value = "";
+    }
+
+    return { createTrackedObjectUrl, revokeTrackedObjectUrl, revokeAllObjectUrls, clearInputElement };
+
+  };
+
+  __spFactories["utils/accessibility.js"] = function (__spRequire) {
+    /**
+     * SecurePixel — Accessibility Helpers
+     * Live region announcements, safe reduced-motion check, smooth focus & scroll.
+     */
+
+    let politeRegion = null;
+    let assertiveRegion = null;
+
+    function initLiveRegions() {
+      politeRegion = document.getElementById("live-region-polite");
+      assertiveRegion = document.getElementById("live-region-assertive");
+    }
+
+    function announce(message, priority = "polite") {
+      const target = priority === "assertive" ? assertiveRegion : politeRegion;
+      if (!target || !message) return;
+      target.textContent = "";
+      window.setTimeout(() => {
+        target.textContent = message;
+      }, 30);
+    }
+
+    function prefersReducedMotion() {
+      return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    }
+
+    function scrollToSection(sectionId, focusTargetSelector = null) {
+      const el = document.getElementById(sectionId);
+      if (!el) return;
+      el.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+
+      if (focusTargetSelector) {
+        window.setTimeout(() => {
+          const target = el.querySelector(focusTargetSelector) || el;
+          if (target && typeof target.focus === "function") {
+            if (!target.hasAttribute("tabindex") && !/^(INPUT|TEXTAREA|BUTTON|A|SELECT)$/.test(target.tagName)) {
+              target.setAttribute("tabindex", "-1");
+            }
+            target.focus({ preventScroll: true });
+          }
+        }, prefersReducedMotion() ? 0 : 420);
+      }
+    }
+
+    function setFieldError(inputEl, errorEl, message) {
+      if (!inputEl || !errorEl) return;
+      if (message) {
+        inputEl.setAttribute("aria-invalid", "true");
+        errorEl.textContent = message;
+        errorEl.hidden = false;
+      } else {
+        inputEl.removeAttribute("aria-invalid");
+        errorEl.textContent = "";
+        errorEl.hidden = true;
+      }
+    }
+
+    return { initLiveRegions, announce, prefersReducedMotion, scrollToSection, setFieldError };
+
+  };
+
+  __spFactories["utils/validation.js"] = function (__spRequire) {
+    /**
+     * SecurePixel — Client-Side Usability Validation
+     * NOTE: Browser validation is strictly for immediate user feedback.
+     * It is NOT a security boundary; the backend validates actual bytes,
+     * dimensions, encryption parameters, and capacity authoritatively.
+     */
+
+    const { APP_CONFIG } = __spRequire("config.js");
+    const { formatBytes } = __spRequire("utils/formatters.js");
+
+    function getExtension(filename) {
+      const value = String(filename || "");
+      const dotIndex = value.lastIndexOf(".");
+      return dotIndex >= 0 ? value.slice(dotIndex).toLowerCase() : "";
+    }
+
+    function validateImageFile(file) {
+      if (!file) {
+        return { valid: false, message: "Please select a PNG or BMP image file." };
+      }
+
+      const ext = getExtension(file.name);
+      const { allowedExtensions, maxFileSizeBytes } = APP_CONFIG.upload;
+
+      if (ext === ".jpg" || ext === ".jpeg" || file.type === "image/jpeg") {
+        return {
+          valid: false,
+          message: "JPEG files are not supported by this backend because lossy compression damages embedded pixel data. Please select a lossless PNG or BMP image.",
+        };
+      }
+
+      if (!allowedExtensions.includes(ext)) {
+        return {
+          valid: false,
+          message: `Unsupported file format (${ext || "unknown"}). Only PNG and BMP images are accepted by the backend.`,
+        };
+      }
+
+      if (file.size <= 0) {
+        return { valid: false, message: "The selected file appears to be empty." };
+      }
+
+      if (file.size > maxFileSizeBytes) {
+        return {
+          valid: false,
+          message: `File is ${formatBytes(file.size)}, which exceeds the ${formatBytes(maxFileSizeBytes)} limit.`,
+        };
+      }
+
+      return { valid: true, message: "" };
+    }
+
+    function validateImageDimensions(width, height) {
+      const { minWidthPx, minHeightPx } = APP_CONFIG.upload;
+      if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+        return { valid: false, message: "The selected file could not be decoded as a valid image." };
+      }
+      if (width < minWidthPx || height < minHeightPx) {
+        return {
+          valid: false,
+          message: `Image must be at least ${minWidthPx} × ${minHeightPx} pixels (selected: ${width} × ${height} px).`,
+        };
+      }
+      return { valid: true, message: "" };
+    }
+
+    function validateMessage(message) {
+      if (typeof message !== "string" || !message.trim()) {
+        return { valid: false, message: "Please enter a message to hide before continuing." };
+      }
+      return { valid: true, message: "" };
+    }
+
+    function validatePassword(password) {
+      const minLength = APP_CONFIG.credentials.minLength;
+      if (typeof password !== "string" || password.length < minLength) {
+        return {
+          valid: false,
+          message: `Password must be at least ${minLength} characters.`,
+        };
+      }
+      return { valid: true, message: "" };
+    }
+
+    return { validateImageFile, validateImageDimensions, validateMessage, validatePassword };
+
+  };
+
+  __spFactories["state/store.js"] = function (__spRequire) {
+    /**
+     * SecurePixel — Ephemeral In-Memory Interface Store
+     * Strictly in-memory: never writes messages, passwords, files, or recovered
+     * plaintext to localStorage, sessionStorage, URLs, or console logs.
+     */
+
+    const initialState = () => ({
+      apiStatus: "checking", // "checking" | "online" | "offline"
+      activeMode: null, // null | "hide" | "recover"
+
+      hide: {
+        step: 1, // 1: Image, 2: Message, 3: Review, 4: Processing
+        status: "ready", // "ready" | "uploading" | "processing" | "complete" | "attention"
+        file: null,
+        previewUrl: null,
+        metadata: null, // { name, size, type, width, height }
+        message: "",
+        password: "",
+        isSubmitting: false,
+        error: null, // { message, requestId }
+        requestId: null,
+      },
+
+      recover: {
+        status: "ready",
+        file: null,
+        previewUrl: null,
+        metadata: null,
+        password: "",
+        confirmRevealBeforeSubmit: false,
+        isSubmitting: false,
+        error: null,
+        requestId: null,
+      },
+
+      result: {
+        type: null, // null | "hide-success" | "recover-success" | "error"
+        sourceMode: null, // "hide" | "recover"
+        originalPreviewUrl: null,
+        stegoDataUri: null,
+        stegoFilename: null,
+        metrics: null, // server-returned only
+        recoveredMessage: null, // cleared immediately on Clear Result
+        isMessageRevealed: false,
+        error: null,
+        timestamp: null,
+      },
+    });
+
+    const state = initialState();
+    const listeners = new Set();
+
+    function getState() {
+      return state;
+    }
+
+    function subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    }
+
+    function notify(slice = "all") {
+      listeners.forEach((fn) => fn(state, slice));
+    }
+
+    function updateApiStatus(apiStatus) {
+      if (state.apiStatus === apiStatus) return;
+      state.apiStatus = apiStatus;
+      notify("api");
+    }
+
+    function setActiveMode(mode) {
+      state.activeMode = mode;
+      notify("mode");
+    }
+
+    function patchHide(patch) {
+      Object.assign(state.hide, patch);
+      notify("hide");
+    }
+
+    function patchRecover(patch) {
+      Object.assign(state.recover, patch);
+      notify("recover");
+    }
+
+    function patchResult(patch) {
+      Object.assign(state.result, patch);
+      notify("result");
+    }
+
+    function hasUnsavedHideInput() {
+      return Boolean(state.hide.file || state.hide.message.length > 0 || state.hide.password.length > 0);
+    }
+
+    function hasUnsavedRecoverInput() {
+      return Boolean(state.recover.file || state.recover.password.length > 0);
+    }
+
+    function resetHideSlice() {
+      state.hide = initialState().hide;
+      notify("hide");
+    }
+
+    function resetRecoverSlice() {
+      state.recover = initialState().recover;
+      notify("recover");
+    }
+
+    function clearResultSlice() {
+      state.result = initialState().result;
+      notify("result");
+    }
+
+    return { getState, subscribe, notify, updateApiStatus, setActiveMode, patchHide, patchRecover, patchResult, hasUnsavedHideInput, hasUnsavedRecoverInput, resetHideSlice, resetRecoverSlice, clearResultSlice };
+
+  };
+
+  __spFactories["state/workflow-state.js"] = function (__spRequire) {
+    /**
+     * SecurePixel — Hide / Recover Workflow Step Definitions & Transitions
+     */
+
+    const HIDE_STEPS = Object.freeze([
+      { id: 1, key: "image", label: "Image", caption: "Select PNG/BMP" },
+      { id: 2, key: "message", label: "Message", caption: "Text & password" },
+      { id: 3, key: "review", label: "Review", caption: "Confirm summary" },
+      { id: 4, key: "processing", label: "Processing", caption: "Encrypt & embed" },
+    ]);
+
+    const RECOVER_STEPS = Object.freeze([
+      { id: 1, key: "stego", label: "Stego Image", caption: "Upload PNG/BMP" },
+      { id: 2, key: "credential", label: "Credential", caption: "Enter password" },
+      { id: 3, key: "processing", label: "Processing", caption: "Extract & decrypt" },
+      { id: 4, key: "result", label: "Result", caption: "Reveal safely" },
+    ]);
+
+    function computeHideStep({ file, message, password, isSubmitting, hasCompleteResult }) {
+      if (isSubmitting || hasCompleteResult) return 4;
+      if (!file) return 1;
+      if (!message.trim() || password.length < 8) return 2;
+      return 3;
+    }
+
+    function computeRecoverStep({ file, password, isSubmitting, hasRecoverResult }) {
+      if (hasRecoverResult) return 4;
+      if (isSubmitting) return 3;
+      if (!file) return 1;
+      return 2;
+    }
+
+    return { computeHideStep, computeRecoverStep, HIDE_STEPS, RECOVER_STEPS };
+
+  };
+
+  __spFactories["mocks/api-fixtures.js"] = function (__spRequire) {
+    /**
+     * SecurePixel — Development-Only Mock Fixtures
+     * STRICTLY FOR UI LAYOUT TESTING WHEN devMockMode IS EXPLICITLY ENABLED.
+     * Never used silently in place of the backend API, and never implies working
+     * cryptography or real steganography.
+     */
+
+    function createMockHideResponse() {
+      return Promise.reject(
+        new Error(
+          "Mock preview mode is disabled for real encryption safety. Run the FastAPI backend to perform AES-256-GCM encryption and OpenCV adaptive-LSB embedding."
+        )
+      );
+    }
+
+    function createMockExtractResponse() {
+      return Promise.reject(
+        new Error(
+          "Mock preview mode is disabled for real decryption safety. Run the FastAPI backend to extract and authenticate hidden payloads."
+        )
+      );
+    }
+
+    return { createMockHideResponse, createMockExtractResponse };
+
+  };
+
+  __spFactories["services/api-client.js"] = function (__spRequire) {
+    /**
+     * SecurePixel — Centralized HTTP API Client
+     * Handles timeout, safe error normalization, empty/malformed responses,
+     * and correlation IDs without exposing stack traces or sensitive payloads.
+     */
+
+    const { APP_CONFIG } = __spRequire("config.js");
+
+    class ApiError extends Error {
+      constructor(message, { status = 0, code = "API_ERROR", requestId = null, isNetwork = false, isTimeout = false } = {}) {
+        super(message);
+        this.name = "ApiError";
+        this.status = status;
+        this.code = code;
+        this.requestId = requestId;
+        this.isNetwork = isNetwork;
+        this.isTimeout = isTimeout;
+      }
+    }
+
+    function buildUrl(path) {
+      return `${APP_CONFIG.apiBaseUrl}${path}`;
+    }
+
+    function extractRequestId(headers) {
+      return headers.get("x-request-id") || headers.get("x-correlation-id") || null;
+    }
+
+    function mapStatusToFriendlyMessage(status, detail) {
+      if (typeof detail === "string" && detail.trim().length > 0 && detail.length < 400) {
+        return detail.trim();
+      }
+      if (status === 400) return "The server could not process those inputs. Check the file format, size, and password.";
+      if (status === 401 || status === 403) return "Authentication failed. Verify your password and try again.";
+      if (status === 404) return "The requested resource was not found on the server.";
+      if (status === 413) return "The uploaded image exceeds the server size limit.";
+      if (status >= 500) return "The processing service encountered an internal error. Please try again.";
+      return "The request could not be completed. Please try again.";
+    }
+
+    async function apiRequest(path, { method = "GET", body = undefined, headers = {}, timeoutMs = APP_CONFIG.requestTimeoutMs } = {}) {
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
+
+      let response;
+      try {
+        response = await fetch(buildUrl(path), {
+          method,
+          body,
+          headers,
+          signal: controller.signal,
+        });
+      } catch (err) {
+        if (err && err.name === "AbortError") {
+          throw new ApiError(
+            "The request timed out before the server responded. Processing may still be finishing — wait briefly before retrying to avoid duplicate work.",
+            { code: "TIMEOUT", isTimeout: true }
+          );
+        }
+        throw new ApiError(
+          "Could not reach the SecurePixel backend API. Confirm the FastAPI server is running on port 8000 and try again.",
+          { code: "NETWORK_ERROR", isNetwork: true }
+        );
+      } finally {
+        window.clearTimeout(timeoutId);
+      }
+
+      const requestId = extractRequestId(response.headers);
+      const contentType = response.headers.get("content-type") || "";
+      let payload = null;
+
+      if (contentType.includes("application/json")) {
+        try {
+          payload = await response.json();
+        } catch {
+          throw new ApiError("The server returned malformed JSON data.", {
+            status: response.status,
+            code: "MALFORMED_RESPONSE",
+            requestId,
+          });
+        }
+      } else if (response.ok) {
+        const text = await response.text();
+        if (!text) {
+          throw new ApiError("The server returned an empty response.", {
+            status: response.status,
+            code: "EMPTY_RESPONSE",
+            requestId,
+          });
+        }
+        payload = text;
+      }
+
+      if (!response.ok) {
+        const detail = payload && typeof payload === "object" ? (payload.detail || payload.message) : null;
+        throw new ApiError(mapStatusToFriendlyMessage(response.status, detail), {
+          status: response.status,
+          code: `HTTP_${response.status}`,
+          requestId,
+        });
+      }
+
+      return { data: payload, requestId };
+    }
+
+    function getDownloadUrl(filename) {
+      const safeName = encodeURIComponent(String(filename || "").split(/[\\/]/).pop());
+      return buildUrl(`${APP_CONFIG.endpoints.downloads}/${safeName}`);
+    }
+
+    return { apiRequest, getDownloadUrl, ApiError };
+
+  };
+
+  __spFactories["services/download-service.js"] = function (__spRequire) {
+    /**
+     * SecurePixel — Safe Stego Image Download Service
+     * Validates URL safety, triggers lossless PNG download, and falls back gracefully
+     * if the server download route fails.
+     */
+
+    const { getDownloadUrl } = __spRequire("services/api-client.js");
+
+    function sanitizeFilename(name) {
+      const base = String(name || "securepixel_stego.png").split(/[\\/]/).pop();
+      const clean = base.replace(/[^a-zA-Z0-9._-]/g, "_");
+      return clean.toLowerCase().endsWith(".png") ? clean : `${clean}.png`;
+    }
+
+    function isSafeImageDataUri(uri) {
+      return typeof uri === "string" && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(uri);
+    }
+
+    function triggerAnchorDownload(href, filename) {
+      const link = document.createElement("a");
+      link.href = href;
+      link.download = filename;
+      link.rel = "noopener noreferrer";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    async function downloadStegoImage({ filename, dataUri }) {
+      const safeName = sanitizeFilename(filename);
+
+      // Prefer fetching from the safe in-memory data URI first to guarantee zero extra network failure
+      if (isSafeImageDataUri(dataUri)) {
+        try {
+          const response = await fetch(dataUri);
+          const blob = await response.blob();
+          const blobUrl = URL.createObjectURL(blob);
+          try {
+            triggerAnchorDownload(blobUrl, safeName);
+          } finally {
+            window.setTimeout(() => URL.revokeObjectURL(blobUrl), 2_000);
+          }
+          return { ok: true, filename: safeName };
+        } catch {
+          // Fall through to server download endpoint
+        }
+      }
+
+      // Fallback to backend /downloads/{filename} endpoint
+      if (filename) {
+        const url = getDownloadUrl(safeName);
+        const res = await fetch(url, { method: "GET" });
+        if (!res.ok) {
+          throw new Error("Could not download the stego image from the server. It may have been cleared.");
+        }
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        try {
+          triggerAnchorDownload(blobUrl, safeName);
+        } finally {
+          window.setTimeout(() => URL.revokeObjectURL(blobUrl), 2_000);
+        }
+        return { ok: true, filename: safeName };
+      }
+
+      throw new Error("No downloadable stego image is currently available.");
+    }
+
+    return { downloadStegoImage };
+
+  };
+
+  __spFactories["services/stego-service.js"] = function (__spRequire) {
+    /**
+     * SecurePixel — Steganography Domain Service
+     * Maps Hide, Extract, Health, and History operations to the verified FastAPI endpoints.
+     * No cryptographic or LSB logic is implemented in the browser.
+     */
+
+    const { APP_CONFIG } = __spRequire("config.js");
+    const { apiRequest, ApiError } = __spRequire("services/api-client.js");
+    const { createMockHideResponse, createMockExtractResponse } = __spRequire("mocks/api-fixtures.js");
+
+    async function checkApiHealth() {
+      if (APP_CONFIG.devMockMode) {
+        return { ok: true, service: "Mock Adapter (Development Only)" };
+      }
+      const { data } = await apiRequest(APP_CONFIG.endpoints.health, {
+        method: "GET",
+        timeoutMs: APP_CONFIG.healthTimeoutMs,
+      });
+      return {
+        ok: Boolean(data && data.status === "ok"),
+        service: (data && data.service) || "SecurePixel API",
+      };
+    }
+
+    async function hideMessageRequest({ coverFile, message, password }) {
+      if (APP_CONFIG.devMockMode) {
+        return createMockHideResponse();
+      }
+
+      const formData = new FormData();
+      formData.append("cover_image", coverFile, coverFile.name);
+      formData.append("message", message);
+      formData.append("password", password);
+
+      const { data, requestId } = await apiRequest(APP_CONFIG.endpoints.hide, {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!data || data.success !== true || !data.image_base64) {
+        throw new ApiError("The server response did not include a valid stego image.", {
+          code: "INVALID_HIDE_RESPONSE",
+          requestId,
+        });
+      }
+
+      return {
+        filename: data.filename || "securepixel_output.png",
+        imageBase64: data.image_base64,
+        metrics: data.metrics || null,
+        requestId,
+      };
+    }
+
+    async function extractMessageRequest({ stegoFile, password }) {
+      if (APP_CONFIG.devMockMode) {
+        return createMockExtractResponse();
+      }
+
+      const formData = new FormData();
+      formData.append("stego_image", stegoFile, stegoFile.name);
+      formData.append("password", password);
+
+      const { data, requestId } = await apiRequest(APP_CONFIG.endpoints.extract, {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!data || data.success !== true || typeof data.message !== "string") {
+        throw new ApiError("The server response did not include a valid recovered message.", {
+          code: "INVALID_EXTRACT_RESPONSE",
+          requestId,
+        });
+      }
+
+      return {
+        message: data.message,
+        requestId,
+      };
+    }
+
+    async function fetchProcessingHistory() {
+      if (APP_CONFIG.devMockMode) {
+        return [];
+      }
+      const { data } = await apiRequest(APP_CONFIG.endpoints.history, {
+        method: "GET",
+        timeoutMs: 10_000,
+      });
+      return Array.isArray(data) ? data : [];
+    }
+
+    return { checkApiHealth, hideMessageRequest, extractMessageRequest, fetchProcessingHistory };
+
+  };
+
+  __spFactories["components/navigation.js"] = function (__spRequire) {
+    /**
+     * SecurePixel — Global Navigation Component
+     * Sticky header scroll state, active section tracking, keyboard-operable
+     * mobile menu drawer with focus management, and Escape closing.
+     */
+
+    const { scrollToSection } = __spRequire("utils/accessibility.js");
+
+    function initNavigation() {
+      const header = document.getElementById("site-header");
+      const navToggle = document.getElementById("mobile-nav-toggle");
+      const drawer = document.getElementById("mobile-nav-drawer");
+      const backdrop = document.getElementById("mobile-nav-backdrop");
+      const closeBtn = document.getElementById("mobile-nav-close");
+      const desktopLinks = Array.from(document.querySelectorAll(".nav-desktop .nav-link"));
+      const mobileLinks = Array.from(document.querySelectorAll(".mobile-nav-drawer .mobile-nav-link"));
+
+      let lastFocusedEl = null;
+
+      function updateHeaderScroll() {
+        if (!header) return;
+        header.classList.toggle("is-scrolled", window.scrollY > 24);
+      }
+
+      function openDrawer() {
+        if (!drawer || !backdrop || !navToggle) return;
+        lastFocusedEl = document.activeElement;
+        drawer.hidden = false;
+        backdrop.hidden = false;
+        navToggle.setAttribute("aria-expanded", "true");
+        document.body.style.overflow = "hidden";
+        window.requestAnimationFrame(() => closeBtn && closeBtn.focus());
+      }
+
+      function closeDrawer(restoreFocus = true) {
+        if (!drawer || !backdrop || !navToggle) return;
+        drawer.hidden = true;
+        backdrop.hidden = true;
+        navToggle.setAttribute("aria-expanded", "false");
+        document.body.style.overflow = "";
+        if (restoreFocus && lastFocusedEl && typeof lastFocusedEl.focus === "function") {
+          lastFocusedEl.focus();
+        }
+      }
+
+      if (navToggle) {
+        navToggle.addEventListener("click", () => {
+          const isExpanded = navToggle.getAttribute("aria-expanded") === "true";
+          if (isExpanded) closeDrawer();
+          else openDrawer();
+        });
+      }
+
+      if (closeBtn) closeBtn.addEventListener("click", () => closeDrawer());
+      if (backdrop) backdrop.addEventListener("click", () => closeDrawer());
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && drawer && !drawer.hidden) {
+          closeDrawer();
+        }
+        // Simple focus trap while drawer is open
+        if (event.key === "Tab" && drawer && !drawer.hidden) {
+          const focusables = drawer.querySelectorAll("a[href], button:not(:disabled)");
+          if (!focusables.length) return;
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
+        }
+      });
+
+      // Close mobile drawer when selecting a nav link
+      mobileLinks.forEach((link) => {
+        link.addEventListener("click", () => closeDrawer(false));
+      });
+
+      // Wire Launch Demo / scroll links
+      document.querySelectorAll("[data-scroll-target]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = btn.getAttribute("data-scroll-target");
+          if (target) {
+            closeDrawer(false);
+            scrollToSection(target);
+          }
+        });
+      });
+
+      // Active section highlight via IntersectionObserver
+      const sections = ["home", "how-it-works", "hide", "recover", "results", "project"]
+        .map((id) => document.getElementById(id))
+        .filter(Boolean);
+
+      if ("IntersectionObserver" in window && sections.length) {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            const visible = entries
+              .filter((e) => e.isIntersecting)
+              .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+            if (!visible.length) return;
+            const activeId = visible[0].target.id;
+            [...desktopLinks, ...mobileLinks].forEach((link) => {
+              const href = link.getAttribute("href");
+              link.classList.toggle("is-active", href === `#${activeId}`);
+            });
+          },
+          { rootMargin: "-25% 0px -55% 0px", threshold: [0.1, 0.35, 0.6] }
+        );
+        sections.forEach((sec) => observer.observe(sec));
+      }
+
+      window.addEventListener("scroll", updateHeaderScroll, { passive: true });
+      updateHeaderScroll();
+    }
+
+    return { initNavigation };
+
+  };
+
+  __spFactories["components/dual-clock.js"] = function (__spRequire) {
+    /**
+     * SecurePixel — Live Dual Clock Component (UTC + Automatic Local Country Time)
+     * Pure Intl.DateTimeFormat — zero external API calls, works 100% offline/file://.
+     * Automatically detects the visitor's device/country timezone (e.g. India IST,
+     * France CET/CEST, Germany CET/CEST, USA EST/EDT, etc.) and updates every second.
+     */
+
+    const CITY_COUNTRY_MAP = Object.freeze({
+      "Asia/Kolkata": "India",
+      "Asia/Calcutta": "India",
+      "Europe/Paris": "France",
+      "Europe/Berlin": "Germany",
+      "Europe/London": "United Kingdom",
+      "Europe/Madrid": "Spain",
+      "Europe/Rome": "Italy",
+      "Europe/Amsterdam": "Netherlands",
+      "Europe/Zurich": "Switzerland",
+      "America/New_York": "United States",
+      "America/Chicago": "United States",
+      "America/Denver": "United States",
+      "America/Los_Angeles": "United States",
+      "America/Toronto": "Canada",
+      "America/Sao_Paulo": "Brazil",
+      "Asia/Tokyo": "Japan",
+      "Asia/Seoul": "South Korea",
+      "Asia/Singapore": "Singapore",
+      "Asia/Dubai": "UAE",
+      "Asia/Shanghai": "China",
+      "Asia/Hong_Kong": "Hong Kong",
+      "Australia/Sydney": "Australia",
+      "Pacific/Auckland": "New Zealand",
+    });
+
+    function formatUtcOffset(date, timeZone) {
+      try {
+        const parts = new Intl.DateTimeFormat("en-US", {
+          timeZone,
+          timeZoneName: "shortOffset",
+        }).formatToParts(date);
+        const tzPart = parts.find((p) => p.type === "timeZoneName");
+        if (tzPart && tzPart.value) {
+          return tzPart.value.replace(/^GMT/, "UTC");
+        }
+      } catch {
+        // Fallback below
+      }
+      const offsetMin = -date.getTimezoneOffset();
+      const sign = offsetMin >= 0 ? "+" : "-";
+      const abs = Math.abs(offsetMin);
+      const hh = String(Math.floor(abs / 60)).padStart(2, "0");
+      const mm = String(abs % 60).padStart(2, "0");
+      return `UTC${sign}${hh}:${mm}`;
+    }
+
+    function getShortTzLabel(date, timeZone) {
+      // Crisp standard abbreviations for common zones where Chromium reports GMT+x
+      const offset = formatUtcOffset(date, timeZone);
+      if (timeZone === "Asia/Kolkata" || timeZone === "Asia/Calcutta") return "IST";
+      if (/^Europe\/(Paris|Berlin|Madrid|Rome|Amsterdam|Zurich|Brussels|Vienna|Warsaw|Prague|Stockholm|Oslo|Copenhagen)$/.test(timeZone)) {
+        return offset === "UTC+2" ? "CEST" : "CET";
+      }
+      if (timeZone === "Europe/London") return offset === "UTC+1" ? "BST" : "GMT";
+      if (timeZone === "Asia/Tokyo") return "JST";
+      if (timeZone === "Asia/Seoul") return "KST";
+      if (timeZone === "Asia/Singapore") return "SGT";
+      if (timeZone === "Asia/Dubai") return "GST";
+      if (timeZone === "Asia/Shanghai" || timeZone === "Asia/Hong_Kong") return "CST";
+
+      try {
+        const parts = new Intl.DateTimeFormat("en-US", {
+          timeZone,
+          timeZoneName: "short",
+        }).formatToParts(date);
+        const raw = parts.find((p) => p.type === "timeZoneName")?.value || "";
+        if (raw && !/^GMT[+-]/.test(raw) && !/^UTC[+-]/.test(raw)) {
+          return raw.toUpperCase();
+        }
+      } catch {
+        // Fall through
+      }
+
+      // Extract clean city code fallback from IANA timezone
+      const city = String(timeZone || "").split("/").pop() || "LOC";
+      return city.replace(/_/g, " ").slice(0, 4).toUpperCase();
+    }
+
+    function getRegionLabel(timeZone) {
+      if (CITY_COUNTRY_MAP[timeZone]) return CITY_COUNTRY_MAP[timeZone];
+      const parts = String(timeZone || "Local").split("/");
+      const city = parts[parts.length - 1].replace(/_/g, " ");
+      return city || "Local Time";
+    }
+
+    function formatTime(date, timeZone) {
+      return new Intl.DateTimeFormat("en-GB", {
+        timeZone,
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      }).format(date);
+    }
+
+    function formatDate(date, timeZone) {
+      return new Intl.DateTimeFormat("en-GB", {
+        timeZone,
+        weekday: "short",
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      }).format(date);
+    }
+
+    function initDualClock() {
+      const triggerBtn = document.getElementById("clock-popover-trigger");
+      const popover = document.getElementById("clock-popover");
+      const closeBtn = document.getElementById("clock-popover-close");
+
+      const navUtcTime = document.querySelectorAll("[data-clock-utc-time]");
+      const navLocalTime = document.querySelectorAll("[data-clock-local-time]");
+      const navLocalLabel = document.querySelectorAll("[data-clock-local-label]");
+      const navUtcDate = document.querySelectorAll("[data-clock-utc-date]");
+      const navLocalDate = document.querySelectorAll("[data-clock-local-date]");
+      const navLocalZone = document.querySelectorAll("[data-clock-local-zone]");
+      const navLocalOffset = document.querySelectorAll("[data-clock-local-offset]");
+      const navLocalRegion = document.querySelectorAll("[data-clock-local-region]");
+
+      if (!navUtcTime.length && !navLocalTime.length) return;
+
+      const detectedTz = (() => {
+        try {
+          return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+        } catch {
+          return "UTC";
+        }
+      })();
+
+      const regionName = getRegionLabel(detectedTz);
+
+      function renderTick() {
+        const now = new Date();
+        const utcStr = formatTime(now, "UTC");
+        const localStr = formatTime(now, detectedTz);
+        const utcDateStr = formatDate(now, "UTC");
+        const localDateStr = formatDate(now, detectedTz);
+        const shortTz = getShortTzLabel(now, detectedTz);
+        const offsetStr = formatUtcOffset(now, detectedTz);
+
+        navUtcTime.forEach((el) => { el.textContent = utcStr; });
+        navLocalTime.forEach((el) => { el.textContent = localStr; });
+        navLocalLabel.forEach((el) => { el.textContent = shortTz; });
+        navUtcDate.forEach((el) => { el.textContent = utcDateStr; });
+        navLocalDate.forEach((el) => { el.textContent = localDateStr; });
+        navLocalZone.forEach((el) => { el.textContent = detectedTz; });
+        navLocalOffset.forEach((el) => { el.textContent = offsetStr; });
+        navLocalRegion.forEach((el) => { el.textContent = regionName; });
+
+        if (triggerBtn) {
+          triggerBtn.title = `UTC: ${utcStr} · ${regionName} (${shortTz}, ${offsetStr}): ${localStr} — Click for full telemetry`;
+        }
+      }
+
+      function setPopoverOpen(isOpen) {
+        if (!popover || !triggerBtn) return;
+        popover.hidden = !isOpen;
+        triggerBtn.setAttribute("aria-expanded", String(isOpen));
+      }
+
+      if (triggerBtn && popover) {
+        triggerBtn.addEventListener("click", (event) => {
+          event.stopPropagation();
+          setPopoverOpen(popover.hidden);
+        });
+
+        if (closeBtn) {
+          closeBtn.addEventListener("click", () => {
+            setPopoverOpen(false);
+            triggerBtn.focus();
+          });
+        }
+
+        document.addEventListener("click", (event) => {
+          if (!popover.hidden && !popover.contains(event.target) && !triggerBtn.contains(event.target)) {
+            setPopoverOpen(false);
+          }
+        });
+
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && !popover.hidden) {
+            setPopoverOpen(false);
+            triggerBtn.focus();
+          }
+        });
+      }
+
+      renderTick();
+      // Align updates closely to the top of each second
+      const initialDelay = 1000 - (Date.now() % 1000);
+      window.setTimeout(() => {
+        renderTick();
+        window.setInterval(renderTick, 1000);
+      }, initialDelay);
+    }
+
+    return { initDualClock };
+
+  };
+
+  __spFactories["components/upload-dropzone.js"] = function (__spRequire) {
+    /**
+     * SecurePixel — Accessible Upload Dropzone Component
+     * Supports click-to-browse, drag/drop, keyboard activation, safe local image
+     * dimension inspection, and immediate usability error feedback.
+     */
+
+    const { validateImageFile, validateImageDimensions } = __spRequire("utils/validation.js");
+    const { createTrackedObjectUrl, revokeTrackedObjectUrl } = __spRequire("utils/cleanup.js");
+
+    function inspectImageDimensions(objectUrl) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
+        img.onerror = () => reject(new Error("The selected file could not be decoded as a valid image."));
+        img.src = objectUrl;
+      });
+    }
+
+    function initUploadDropzone({ dropzoneEl, inputEl, browseBtn, onFileAccepted, onError }) {
+      if (!dropzoneEl || !inputEl) return;
+
+      async function processFile(file) {
+        const fileCheck = validateImageFile(file);
+        if (!fileCheck.valid) {
+          dropzoneEl.classList.add("has-error");
+          onError(fileCheck.message);
+          inputEl.value = "";
+          return;
+        }
+
+        const previewUrl = createTrackedObjectUrl(file);
+        try {
+          const { width, height } = await inspectImageDimensions(previewUrl);
+          const dimCheck = validateImageDimensions(width, height);
+          if (!dimCheck.valid) {
+            revokeTrackedObjectUrl(previewUrl);
+            dropzoneEl.classList.add("has-error");
+            onError(dimCheck.message);
+            inputEl.value = "";
+            return;
+          }
+
+          dropzoneEl.classList.remove("has-error");
+          onFileAccepted({
+            file,
+            previewUrl,
+            metadata: {
+              name: file.name,
+              size: file.size,
+              type: file.type || (file.name.toLowerCase().endsWith(".bmp") ? "image/bmp" : "image/png"),
+              width,
+              height,
+            },
+          });
+        } catch (err) {
+          revokeTrackedObjectUrl(previewUrl);
+          dropzoneEl.classList.add("has-error");
+          onError(err.message || "Unable to read the selected image.");
+          inputEl.value = "";
+        }
+      }
+
+      dropzoneEl.addEventListener("click", (event) => {
+        if (event.target.closest("button")) return;
+        inputEl.click();
+      });
+
+      if (browseBtn) {
+        browseBtn.addEventListener("click", (event) => {
+          event.stopPropagation();
+          inputEl.click();
+        });
+      }
+
+      dropzoneEl.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          inputEl.click();
+        }
+      });
+
+      inputEl.addEventListener("change", () => {
+        const file = inputEl.files && inputEl.files[0];
+        if (file) processFile(file);
+      });
+
+      ["dragenter", "dragover"].forEach((evtName) => {
+        dropzoneEl.addEventListener(evtName, (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          dropzoneEl.classList.add("is-dragover");
+        });
+      });
+
+      ["dragleave", "drop"].forEach((evtName) => {
+        dropzoneEl.addEventListener(evtName, (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          dropzoneEl.classList.remove("is-dragover");
+        });
+      });
+
+      dropzoneEl.addEventListener("drop", (event) => {
+        const files = event.dataTransfer && event.dataTransfer.files;
+        if (files && files.length > 0) {
+          processFile(files[0]);
+        }
+      });
+    }
+
+    return { initUploadDropzone };
+
+  };
+
+  __spFactories["components/file-preview.js"] = function (__spRequire) {
+    /**
+     * SecurePixel — File Preview Card Renderer
+     */
+
+    const { formatBytes, truncateFilename } = __spRequire("utils/formatters.js");
+
+    function renderFilePreview({ previewEl, imgEl, nameEl, sizeEl, dimsEl, formatEl }, fileState) {
+      if (!previewEl) return;
+
+      if (!fileState || !fileState.previewUrl || !fileState.metadata) {
+        previewEl.hidden = true;
+        if (imgEl) imgEl.removeAttribute("src");
+        return;
+      }
+
+      const { name, size, width, height, type } = fileState.metadata;
+      if (imgEl) {
+        imgEl.src = fileState.previewUrl;
+        imgEl.alt = `Preview of selected image ${name} (${width} by ${height} pixels)`;
+      }
+      if (nameEl) {
+        nameEl.textContent = truncateFilename(name, 42);
+        nameEl.title = name;
+      }
+      if (sizeEl) sizeEl.textContent = formatBytes(size);
+      if (dimsEl) dimsEl.textContent = `${width} × ${height} px`;
+      if (formatEl) {
+        const ext = name.includes(".") ? name.split(".").pop().toUpperCase() : (type || "IMG");
+        formatEl.textContent = ext;
+      }
+
+      previewEl.hidden = false;
+    }
+
+    return { renderFilePreview };
+
+  };
+
+  __spFactories["components/stepper.js"] = function (__spRequire) {
+    /**
+     * SecurePixel — Persistent & Inline Workflow Stepper Renderer
+     */
+
+    const { HIDE_STEPS, RECOVER_STEPS } = __spRequire("state/workflow-state.js");
+
+    function renderPersistentStepper({ barEl, modeLabelEl, listEl }, mode, activeStep) {
+      if (!barEl || !listEl || !modeLabelEl) return;
+
+      if (!mode) {
+        barEl.hidden = true;
+        return;
+      }
+
+      const steps = mode === "recover" ? RECOVER_STEPS : HIDE_STEPS;
+      modeLabelEl.textContent = mode === "recover" ? "Recover Workflow" : "Hide Workflow";
+
+      listEl.innerHTML = "";
+      steps.forEach((step) => {
+        const li = document.createElement("li");
+        li.className = "stepper-item";
+        if (step.id < activeStep) li.classList.add("is-complete");
+        if (step.id === activeStep) {
+          li.classList.add("is-active");
+          li.setAttribute("aria-current", "step");
+        }
+
+        const dot = document.createElement("span");
+        dot.className = "stepper-dot";
+        dot.setAttribute("aria-hidden", "true");
+        dot.textContent = step.id < activeStep ? "✓" : String(step.id);
+
+        const text = document.createElement("span");
+        text.className = "stepper-label-text";
+        text.textContent = step.label;
+
+        li.append(dot, text);
+        listEl.appendChild(li);
+      });
+
+      barEl.hidden = false;
+    }
+
+    function renderInlineHideStepper(containerEl, activeStep, isComplete) {
+      if (!containerEl) return;
+      const items = containerEl.querySelectorAll("[data-hide-step]");
+      items.forEach((el) => {
+        const stepNum = Number(el.getAttribute("data-hide-step"));
+        el.classList.remove("is-active", "is-complete");
+        el.removeAttribute("aria-current");
+
+        const numEl = el.querySelector(".hide-step-num");
+        if (isComplete || stepNum < activeStep) {
+          el.classList.add("is-complete");
+          if (numEl) numEl.textContent = "✓";
+        } else if (stepNum === activeStep) {
+          el.classList.add("is-active");
+          el.setAttribute("aria-current", "step");
+          if (numEl) numEl.textContent = String(stepNum);
+        } else {
+          if (numEl) numEl.textContent = String(stepNum);
+        }
+      });
+    }
+
+    return { renderPersistentStepper, renderInlineHideStepper };
+
+  };
+
+  __spFactories["components/password-field.js"] = function (__spRequire) {
+    /**
+     * SecurePixel — Accessible Password Field Component (Reveal / Hide Toggle)
+     */
+
+    function initPasswordField({ inputEl, toggleBtn }) {
+      if (!inputEl || !toggleBtn) return;
+
+      toggleBtn.addEventListener("click", () => {
+        const isHidden = inputEl.type === "password";
+        inputEl.type = isHidden ? "text" : "password";
+        toggleBtn.setAttribute("aria-pressed", String(isHidden));
+        toggleBtn.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
+        toggleBtn.textContent = isHidden ? "Hide" : "Show";
+      });
+    }
+
+    function resetPasswordFieldVisibility(inputEl, toggleBtn) {
+      if (inputEl) inputEl.type = "password";
+      if (toggleBtn) {
+        toggleBtn.setAttribute("aria-pressed", "false");
+        toggleBtn.setAttribute("aria-label", "Show password");
+        toggleBtn.textContent = "Show";
+      }
+    }
+
+    return { initPasswordField, resetPasswordFieldVisibility };
+
+  };
+
+  __spFactories["components/image-comparison.js"] = function (__spRequire) {
+    /**
+     * SecurePixel — Accessible Original vs. Stego Comparison Component
+     * Works with pointer drag, touch, keyboard arrows (range input), and provides
+     * an explicit Side-by-Side fallback view.
+     */
+
+    function initImageComparison({
+      sliderBtn,
+      sideBySideBtn,
+      sliderView,
+      sideBySideView,
+      stageEl,
+      overlayEl,
+      dividerEl,
+      handleEl,
+      rangeInput,
+      percentLabel,
+    }) {
+      if (!stageEl || !overlayEl || !dividerEl || !rangeInput) return { setPercent: () => {}, setMode: () => {} };
+
+      function setPercent(rawPercent) {
+        const clamped = Math.max(0, Math.min(100, Number(rawPercent) || 0));
+        overlayEl.style.clipPath = `inset(0 ${100 - clamped}% 0 0)`;
+        dividerEl.style.left = `${clamped}%`;
+        if (handleEl) handleEl.style.left = `${clamped}%`;
+        rangeInput.value = String(clamped);
+        if (percentLabel) percentLabel.textContent = `${Math.round(clamped)}%`;
+      }
+
+      function setMode(mode) {
+        const isSide = mode === "side-by-side";
+        if (sliderBtn) sliderBtn.setAttribute("aria-pressed", String(!isSide));
+        if (sideBySideBtn) sideBySideBtn.setAttribute("aria-pressed", String(isSide));
+        if (sliderView) sliderView.hidden = isSide;
+        if (sideBySideView) sideBySideView.hidden = !isSide;
+      }
+
+      if (sliderBtn) sliderBtn.addEventListener("click", () => setMode("slider"));
+      if (sideBySideBtn) sideBySideBtn.addEventListener("click", () => setMode("side-by-side"));
+
+      rangeInput.addEventListener("input", () => {
+        setPercent(rangeInput.value);
+      });
+
+      // Pointer/touch scrubbing directly on the comparison frame
+      let isDragging = false;
+      function updateFromClientX(clientX) {
+        const rect = stageEl.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const pct = ((clientX - rect.left) / rect.width) * 100;
+        setPercent(pct);
+      }
+
+      stageEl.addEventListener("pointerdown", (event) => {
+        isDragging = true;
+        if (stageEl.setPointerCapture) {
+          stageEl.setPointerCapture(event.pointerId);
+        }
+        updateFromClientX(event.clientX);
+      });
+
+      stageEl.addEventListener("pointermove", (event) => {
+        if (!isDragging) return;
+        updateFromClientX(event.clientX);
+      });
+
+      ["pointerup", "pointercancel"].forEach((evt) => {
+        stageEl.addEventListener(evt, () => {
+          isDragging = false;
+        });
+      });
+
+      setPercent(50);
+      setMode("slider");
+
+      return { setPercent, setMode };
+    }
+
+    return { initImageComparison };
+
+  };
+
+  __spFactories["components/metric-panel.js"] = function (__spRequire) {
+    /**
+     * SecurePixel — Server-Returned Metrics Panel Renderer
+     * Strictly renders ONLY values returned by the backend API. Zero fabricated values.
+     */
+
+    const { formatBytes, formatNumber } = __spRequire("utils/formatters.js");
+
+    function createMetricCard({ label, value, unit, interpretation, helpText }) {
+      const card = document.createElement("article");
+      card.className = "metric-card";
+
+      const labelEl = document.createElement("div");
+      labelEl.className = "metric-label";
+      labelEl.textContent = label;
+
+      const valueEl = document.createElement("div");
+      valueEl.className = "metric-value";
+      valueEl.textContent = value;
+      if (unit) {
+        const unitEl = document.createElement("span");
+        unitEl.className = "metric-unit";
+        unitEl.textContent = unit;
+        valueEl.appendChild(unitEl);
+      }
+
+      const interpEl = document.createElement("p");
+      interpEl.className = "metric-interpretation";
+      interpEl.textContent = interpretation;
+
+      const details = document.createElement("details");
+      details.className = "metric-help";
+      const summary = document.createElement("summary");
+      summary.textContent = "What does this mean?";
+      const helpP = document.createElement("p");
+      helpP.textContent = helpText;
+      details.append(summary, helpP);
+
+      card.append(labelEl, valueEl, interpEl, details);
+      return card;
+    }
+
+    function renderMetricsPanel(gridEl, metrics) {
+      if (!gridEl) return;
+      gridEl.innerHTML = "";
+
+      if (!metrics || typeof metrics !== "object") {
+        gridEl.hidden = true;
+        return;
+      }
+
+      const definitions = [];
+
+      if (Number.isFinite(Number(metrics.psnr_db))) {
+        const psnr = Number(metrics.psnr_db);
+        definitions.push({
+          label: "PSNR",
+          value: formatNumber(psnr, 2),
+          unit: "dB",
+          interpretation: psnr >= 45
+            ? "Very small pixel-level difference from the cover image."
+            : psnr >= 35
+              ? "Low visual distortion relative to the cover image."
+              : "Measurable distortion present; inspect visually.",
+          helpText: "Peak Signal-to-Noise Ratio measures the ratio between maximum pixel signal and embedding error on a logarithmic decibel (dB) scale. Higher values indicate closer fidelity to the cover image.",
+        });
+      }
+
+      if (Number.isFinite(Number(metrics.ssim))) {
+        const ssim = Number(metrics.ssim);
+        definitions.push({
+          label: "SSIM",
+          value: formatNumber(ssim, 5),
+          unit: "score",
+          interpretation: ssim >= 0.995
+            ? "Structural similarity is nearly indistinguishable to the eye."
+            : "Compares luminance, contrast, and structure (1.0 is identical).",
+          helpText: "Structural Similarity Index ranges up to 1.0, comparing perceived structural fidelity between the original cover and generated stego grayscale representations.",
+        });
+      }
+
+      if (Number.isFinite(Number(metrics.mse))) {
+        const mse = Number(metrics.mse);
+        definitions.push({
+          label: "MSE",
+          value: formatNumber(mse, 5),
+          unit: "sq. int.",
+          interpretation: mse === 0
+            ? "Zero measured mean squared pixel variance."
+            : "Average squared pixel intensity difference across channels.",
+          helpText: "Mean Squared Error averages the squared intensity difference between corresponding pixels of the original and stego images. Lower values indicate fewer/smaller pixel adjustments.",
+        });
+      }
+
+      if (Number.isFinite(Number(metrics.capacity_bytes))) {
+        definitions.push({
+          label: "Estimated Capacity",
+          value: formatBytes(metrics.capacity_bytes),
+          unit: `(${Number(metrics.capacity_bytes).toLocaleString()} B)`,
+          interpretation: "Adaptive raw capacity reported by OpenCV analysis before payload framing.",
+          helpText: "Calculated by the backend from per-pixel texture and edge complexity scores (1, 2, or 3 LSBs per complex region). Encrypted framing adds overhead for salt, nonce, tag, and headers.",
+        });
+      }
+
+      if (Number.isFinite(Number(metrics.original_size_bytes)) && Number.isFinite(Number(metrics.stego_size_bytes))) {
+        definitions.push({
+          label: "File Sizes",
+          value: formatBytes(metrics.stego_size_bytes),
+          unit: "stego PNG",
+          interpretation: `Original cover uploaded: ${formatBytes(metrics.original_size_bytes)}.`,
+          helpText: "Lossless PNG re-encoding can change file size compared to the original PNG or BMP even when visual changes are tiny.",
+        });
+      }
+
+      if (Number.isFinite(Number(metrics.image_width)) && Number.isFinite(Number(metrics.image_height))) {
+        definitions.push({
+          label: "Dimensions",
+          value: `${metrics.image_width} × ${metrics.image_height}`,
+          unit: "px",
+          interpretation: "Preserved spatial resolution confirmed by the backend.",
+          helpText: "Steganographic embedding preserves exact pixel dimensions. Resizing or cropping a stego image after download can destroy the embedded payload.",
+        });
+      }
+
+      if (!definitions.length) {
+        gridEl.hidden = true;
+        return;
+      }
+
+      definitions.forEach((def) => gridEl.appendChild(createMetricCard(def)));
+      gridEl.hidden = false;
+    }
+
+    return { renderMetricsPanel };
+
+  };
+
+  __spFactories["components/toast-and-dialog.js"] = function (__spRequire) {
+    /**
+     * SecurePixel — Toast Notifications & Accessible Dialog Controller
+     */
+
+    const { announce } = __spRequire("utils/accessibility.js");
+
+    function showToast(message, tone = "info", durationMs = 4600) {
+      const region = document.getElementById("toast-region");
+      if (!region || !message) return;
+
+      const toast = document.createElement("div");
+      toast.className = "toast";
+      toast.dataset.tone = tone;
+      toast.setAttribute("role", tone === "error" ? "alert" : "status");
+
+      const icon = document.createElement("span");
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = tone === "success" ? "✓" : tone === "error" ? "!" : "i";
+      icon.style.fontWeight = "700";
+
+      const body = document.createElement("span");
+      body.textContent = message;
+
+      const closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.className = "toast-close";
+      closeBtn.setAttribute("aria-label", "Dismiss notification");
+      closeBtn.textContent = "×";
+
+      const remove = () => {
+        toast.remove();
+      };
+
+      closeBtn.addEventListener("click", remove);
+      toast.append(icon, body, closeBtn);
+      region.appendChild(toast);
+
+      announce(message, tone === "error" ? "assertive" : "polite");
+
+      if (durationMs > 0) {
+        window.setTimeout(remove, durationMs);
+      }
+    }
+
+    function initPrivacyDialog() {
+      const dialog = document.getElementById("privacy-dialog");
+      if (!dialog) return;
+
+      const openers = document.querySelectorAll("[data-open-privacy]");
+      const closers = dialog.querySelectorAll("[data-close-dialog]");
+
+      openers.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (typeof dialog.showModal === "function") {
+            dialog.showModal();
+          } else {
+            dialog.setAttribute("open", "");
+          }
+        });
+      });
+
+      closers.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (typeof dialog.close === "function") {
+            dialog.close();
+          } else {
+            dialog.removeAttribute("open");
+          }
+        });
+      });
+
+      dialog.addEventListener("click", (event) => {
+        if (event.target === dialog && typeof dialog.close === "function") {
+          dialog.close();
+        }
+      });
+    }
+
+    function showConfirmDialog({ title, body, confirmLabel = "Confirm reset", onConfirm }) {
+      const dialog = document.getElementById("confirm-dialog");
+      const titleEl = document.getElementById("confirm-dialog-title");
+      const bodyEl = document.getElementById("confirm-dialog-body");
+      const confirmBtn = document.getElementById("confirm-dialog-accept");
+      const cancelBtn = document.getElementById("confirm-dialog-cancel");
+
+      if (!dialog || !confirmBtn || !cancelBtn) {
+        if (window.confirm(`${title}\n\n${body}`)) onConfirm();
+        return;
+      }
+
+      titleEl.textContent = title;
+      bodyEl.textContent = body;
+      confirmBtn.textContent = confirmLabel;
+
+      const cleanup = () => {
+        confirmBtn.removeEventListener("click", handleConfirm);
+        cancelBtn.removeEventListener("click", handleCancel);
+        dialog.removeEventListener("cancel", handleCancel);
+      };
+
+      const handleConfirm = () => {
+        cleanup();
+        dialog.close();
+        onConfirm();
+      };
+
+      const handleCancel = () => {
+        cleanup();
+        if (dialog.open) dialog.close();
+      };
+
+      confirmBtn.addEventListener("click", handleConfirm);
+      cancelBtn.addEventListener("click", handleCancel);
+      dialog.addEventListener("cancel", handleCancel);
+      dialog.showModal();
+    }
+
+    return { showToast, initPrivacyDialog, showConfirmDialog };
+
+  };
+
+  __spFactories["workflows/hide-controller.js"] = function (__spRequire) {
+    /**
+     * SecurePixel — Hide a Message Workflow Controller
+     * Coordinates cover-image selection, message/password usability checks,
+     * non-secret review summary, duplicate-submit guard, real POST /api/hide call,
+     * error handling with preserved inputs, and safe cleanup.
+     */
+
+    const { getState, patchHide, patchResult, setActiveMode, hasUnsavedHideInput, resetHideSlice } = __spRequire("state/store.js");
+    const { computeHideStep } = __spRequire("state/workflow-state.js");
+    const { hideMessageRequest } = __spRequire("services/stego-service.js");
+    const { initUploadDropzone } = __spRequire("components/upload-dropzone.js");
+    const { renderFilePreview } = __spRequire("components/file-preview.js");
+    const { renderInlineHideStepper } = __spRequire("components/stepper.js");
+    const { initPasswordField, resetPasswordFieldVisibility } = __spRequire("components/password-field.js");
+    const { showToast, showConfirmDialog } = __spRequire("components/toast-and-dialog.js");
+    const { validateMessage, validatePassword } = __spRequire("utils/validation.js");
+    const { formatBytes, formatUtf8ByteLength, truncateFilename } = __spRequire("utils/formatters.js");
+    const { announce, scrollToSection, setFieldError } = __spRequire("utils/accessibility.js");
+    const { revokeTrackedObjectUrl, clearInputElement } = __spRequire("utils/cleanup.js");
+
+    const STATUS_META = Object.freeze({
+      ready: { label: "Ready", icon: "○" },
+      uploading: { label: "Uploading", icon: "↑" },
+      processing: { label: "Processing", icon: "◐" },
+      complete: { label: "Complete", icon: "✓" },
+      attention: { label: "Needs attention", icon: "!" },
+    });
+
+    function setStatusBadge(badgeEl, statusKey) {
+      if (!badgeEl) return;
+      const meta = STATUS_META[statusKey] || STATUS_META.ready;
+      badgeEl.dataset.status = statusKey;
+      badgeEl.innerHTML = `<span aria-hidden="true">${meta.icon}</span><span>${meta.label}</span>`;
+    }
+
+    function initHideController({ onHistoryRefresh }) {
+      const form = document.getElementById("hide-form");
+      const dropzoneEl = document.getElementById("hide-dropzone");
+      const fileInput = document.getElementById("hide-file-input");
+      const browseBtn = document.getElementById("hide-browse-btn");
+      const fileErrorEl = document.getElementById("hide-file-error");
+      const previewEls = {
+        previewEl: document.getElementById("hide-file-preview"),
+        imgEl: document.getElementById("hide-preview-img"),
+        nameEl: document.getElementById("hide-preview-name"),
+        sizeEl: document.getElementById("hide-preview-size"),
+        dimsEl: document.getElementById("hide-preview-dims"),
+        formatEl: document.getElementById("hide-preview-format"),
+      };
+      const replaceBtn = document.getElementById("hide-replace-btn");
+      const removeBtn = document.getElementById("hide-remove-btn");
+
+      const messageInput = document.getElementById("hide-message");
+      const messageCountEl = document.getElementById("hide-message-count");
+      const messageErrorEl = document.getElementById("hide-message-error");
+
+      const passwordInput = document.getElementById("hide-password");
+      const passwordToggleBtn = document.getElementById("hide-password-toggle");
+      const passwordErrorEl = document.getElementById("hide-password-error");
+
+      const inlineStepper = document.getElementById("hide-inline-stepper");
+      const statusBadge = document.getElementById("hide-status-badge");
+      const processingBanner = document.getElementById("hide-processing-banner");
+      const errorBanner = document.getElementById("hide-error-banner");
+      const errorText = document.getElementById("hide-error-text");
+      const errorReqId = document.getElementById("hide-error-reqid");
+
+      const reviewImage = document.getElementById("review-image-val");
+      const reviewLength = document.getElementById("review-length-val");
+      const reviewAuth = document.getElementById("review-auth-val");
+      const reviewStatus = document.getElementById("review-status-val");
+
+      const submitBtn = document.getElementById("hide-submit-btn");
+      const resetBtn = document.getElementById("hide-reset-btn");
+
+      initPasswordField({ inputEl: passwordInput, toggleBtn: passwordToggleBtn });
+
+      function clearHideErrorBanner() {
+        if (errorBanner) errorBanner.hidden = true;
+        if (errorText) errorText.textContent = "";
+        if (errorReqId) {
+          errorReqId.textContent = "";
+          errorReqId.hidden = true;
+        }
+      }
+
+      function showHideErrorBanner(message, requestId = null) {
+        if (!errorBanner || !errorText) return;
+        errorText.textContent = message;
+        if (errorReqId && requestId) {
+          errorReqId.textContent = `Reference ID: ${requestId}`;
+          errorReqId.hidden = false;
+        } else if (errorReqId) {
+          errorReqId.hidden = true;
+        }
+        errorBanner.hidden = false;
+      }
+
+      function syncUI() {
+        const { hide, result } = getState();
+        const isComplete = result.type === "hide-success" && !hide.isSubmitting;
+        const step = computeHideStep({
+          file: hide.file,
+          message: hide.message,
+          password: hide.password,
+          isSubmitting: hide.isSubmitting,
+          hasCompleteResult: isComplete,
+        });
+
+        if (hide.step !== step) {
+          hide.step = step;
+        }
+
+        renderInlineHideStepper(inlineStepper, step, isComplete);
+        setStatusBadge(statusBadge, hide.status);
+
+        // Update message byte + char counter (never logs content)
+        if (messageCountEl) {
+          const chars = hide.message.length;
+          const bytes = formatUtf8ByteLength(hide.message);
+          messageCountEl.textContent = `${chars.toLocaleString()} chars · ${bytes.toLocaleString()} UTF-8 bytes`;
+        }
+
+        // Update non-secret review summary (NEVER echoes message plaintext!)
+        if (reviewImage) {
+          reviewImage.textContent = hide.metadata
+            ? `${truncateFilename(hide.metadata.name, 26)} (${hide.metadata.width} × ${hide.metadata.height} px, ${formatBytes(hide.metadata.size)})`
+            : "Not selected yet";
+        }
+        if (reviewLength) {
+          const bytes = formatUtf8ByteLength(hide.message);
+          reviewLength.textContent = hide.message.trim()
+            ? `${hide.message.length.toLocaleString()} characters (${bytes.toLocaleString()} bytes) — content hidden`
+            : "Not entered yet";
+        }
+        if (reviewAuth) {
+          reviewAuth.textContent = hide.password.length >= 8
+            ? "Entered (≥ 8 chars; masked)"
+            : "Required (min 8 chars)";
+        }
+        if (reviewStatus) {
+          const ready = Boolean(hide.file && hide.message.trim() && hide.password.length >= 8);
+          reviewStatus.textContent = hide.isSubmitting
+            ? "Sending to backend service…"
+            : ready
+              ? "Ready to encrypt & embed"
+              : "Complete inputs above";
+        }
+
+        // Processing state & duplicate-submit protection
+        if (processingBanner) processingBanner.hidden = !hide.isSubmitting;
+        if (submitBtn) {
+          submitBtn.disabled = hide.isSubmitting;
+          submitBtn.innerHTML = hide.isSubmitting
+            ? `<span class="btn-spinner" aria-hidden="true"></span><span>Encrypting &amp; embedding…</span>`
+            : `<span>Encrypt &amp; embed</span><span aria-hidden="true">→</span>`;
+        }
+        if (resetBtn) resetBtn.disabled = hide.isSubmitting;
+      }
+
+      function removeCoverFile() {
+        const { hide, result } = getState();
+        // Only revoke if not actively used by the visible comparison view
+        if (hide.previewUrl && hide.previewUrl !== result.originalPreviewUrl) {
+          revokeTrackedObjectUrl(hide.previewUrl);
+        }
+        clearInputElement(fileInput);
+        patchHide({ file: null, previewUrl: null, metadata: null, status: "ready" });
+        renderFilePreview(previewEls, null);
+        if (dropzoneEl) dropzoneEl.hidden = false;
+        setFieldError(dropzoneEl, fileErrorEl, "");
+        syncUI();
+        announce("Cover image removed.");
+      }
+
+      function performReset() {
+        const { hide, result } = getState();
+        if (hide.previewUrl && hide.previewUrl !== result.originalPreviewUrl) {
+          revokeTrackedObjectUrl(hide.previewUrl);
+        }
+        clearInputElement(fileInput);
+        if (messageInput) messageInput.value = "";
+        if (passwordInput) passwordInput.value = "";
+        resetPasswordFieldVisibility(passwordInput, passwordToggleBtn);
+        setFieldError(dropzoneEl, fileErrorEl, "");
+        setFieldError(messageInput, messageErrorEl, "");
+        setFieldError(passwordInput, passwordErrorEl, "");
+        clearHideErrorBanner();
+        resetHideSlice();
+        renderFilePreview(previewEls, null);
+        if (dropzoneEl) dropzoneEl.hidden = false;
+        syncUI();
+        showToast("Hide form cleared.", "info");
+      }
+
+      initUploadDropzone({
+        dropzoneEl,
+        inputEl: fileInput,
+        browseBtn,
+        onFileAccepted: ({ file, previewUrl, metadata }) => {
+          const prevUrl = getState().hide.previewUrl;
+          const resultUrl = getState().result.originalPreviewUrl;
+          if (prevUrl && prevUrl !== resultUrl) {
+            revokeTrackedObjectUrl(prevUrl);
+          }
+          setActiveMode("hide");
+          setFieldError(dropzoneEl, fileErrorEl, "");
+          clearHideErrorBanner();
+          patchHide({ file, previewUrl, metadata, status: "ready", error: null });
+          renderFilePreview(previewEls, { previewUrl, metadata });
+          if (dropzoneEl) dropzoneEl.hidden = true;
+          syncUI();
+          announce(`Cover image selected: ${metadata.name}, ${metadata.width} by ${metadata.height} pixels.`);
+        },
+        onError: (msg) => {
+          setFieldError(dropzoneEl, fileErrorEl, msg);
+          patchHide({ status: "attention" });
+          syncUI();
+          announce(msg, "assertive");
+        },
+      });
+
+      if (replaceBtn) {
+        replaceBtn.addEventListener("click", () => fileInput && fileInput.click());
+      }
+      if (removeBtn) {
+        removeBtn.addEventListener("click", removeCoverFile);
+      }
+
+      if (messageInput) {
+        messageInput.addEventListener("input", () => {
+          setActiveMode("hide");
+          patchHide({ message: messageInput.value, status: "ready" });
+          if (messageInput.getAttribute("aria-invalid") === "true" && validateMessage(messageInput.value).valid) {
+            setFieldError(messageInput, messageErrorEl, "");
+          }
+          syncUI();
+        });
+      }
+
+      if (passwordInput) {
+        passwordInput.addEventListener("input", () => {
+          setActiveMode("hide");
+          patchHide({ password: passwordInput.value, status: "ready" });
+          if (passwordInput.getAttribute("aria-invalid") === "true" && validatePassword(passwordInput.value).valid) {
+            setFieldError(passwordInput, passwordErrorEl, "");
+          }
+          syncUI();
+        });
+      }
+
+      if (resetBtn) {
+        resetBtn.addEventListener("click", () => {
+          if (hasUnsavedHideInput()) {
+            showConfirmDialog({
+              title: "Clear Hide workflow inputs?",
+              body: "Your selected cover image, drafted message, and password will be removed from this browser session.",
+              confirmLabel: "Clear inputs",
+              onConfirm: performReset,
+            });
+          } else {
+            performReset();
+          }
+        });
+      }
+
+      if (form) {
+        form.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const { hide } = getState();
+          if (hide.isSubmitting) return; // Prevent duplicate submissions
+
+          setActiveMode("hide");
+          clearHideErrorBanner();
+
+          let hasError = false;
+          if (!hide.file) {
+            setFieldError(dropzoneEl, fileErrorEl, "Please select a PNG or BMP cover image.");
+            hasError = true;
+          } else {
+            setFieldError(dropzoneEl, fileErrorEl, "");
+          }
+
+          const msgCheck = validateMessage(hide.message);
+          setFieldError(messageInput, messageErrorEl, msgCheck.valid ? "" : msgCheck.message);
+          if (!msgCheck.valid) hasError = true;
+
+          const pwCheck = validatePassword(hide.password);
+          setFieldError(passwordInput, passwordErrorEl, pwCheck.valid ? "" : pwCheck.message);
+          if (!pwCheck.valid) hasError = true;
+
+          if (hasError) {
+            patchHide({ status: "attention" });
+            syncUI();
+            announce("Please review the highlighted fields before submitting.", "assertive");
+            const firstInvalid = form.querySelector("[aria-invalid='true']");
+            if (firstInvalid && typeof firstInvalid.focus === "function") firstInvalid.focus();
+            return;
+          }
+
+          // Preserve a safe object URL snapshot for comparison in Results
+          const originalPreviewSnapshot = hide.previewUrl;
+
+          patchHide({ isSubmitting: true, status: "processing", error: null });
+          syncUI();
+          announce("Uploading image and requesting server-side encryption and adaptive-LSB embedding.");
+
+          try {
+            const res = await hideMessageRequest({
+              coverFile: hide.file,
+              message: hide.message,
+              password: hide.password,
+            });
+
+            // Clear password input immediately after successful submission for hygiene
+            if (passwordInput) passwordInput.value = "";
+            resetPasswordFieldVisibility(passwordInput, passwordToggleBtn);
+
+            patchHide({
+              isSubmitting: false,
+              status: "complete",
+              password: "",
+              requestId: res.requestId || null,
+            });
+
+            // Clean up any previous result object URL if distinct
+            const prevResultUrl = getState().result.originalPreviewUrl;
+            if (prevResultUrl && prevResultUrl !== originalPreviewSnapshot && prevResultUrl !== getState().hide.previewUrl) {
+              revokeTrackedObjectUrl(prevResultUrl);
+            }
+
+            patchResult({
+              type: "hide-success",
+              sourceMode: "hide",
+              originalPreviewUrl: originalPreviewSnapshot,
+              stegoDataUri: res.imageBase64,
+              stegoFilename: res.filename,
+              metrics: res.metrics,
+              recoveredMessage: null,
+              isMessageRevealed: false,
+              error: null,
+              timestamp: new Date().toISOString(),
+            });
+
+            syncUI();
+            showToast("Stego image generated successfully.", "success");
+            if (typeof onHistoryRefresh === "function") onHistoryRefresh();
+            scrollToSection("results", "#results-heading");
+          } catch (err) {
+            const friendly = err && err.message ? err.message : "Could not encrypt and embed the message.";
+            const reqId = err && err.requestId ? err.requestId : null;
+            patchHide({ isSubmitting: false, status: "attention", error: { message: friendly, requestId: reqId } });
+            showHideErrorBanner(friendly, reqId);
+            syncUI();
+            showToast(friendly, "error", 6200);
+          }
+        });
+      }
+
+      syncUI();
+
+      return { syncUI, performReset };
+    }
+
+    return { initHideController };
+
+  };
+
+  __spFactories["workflows/recover-controller.js"] = function (__spRequire) {
+    /**
+     * SecurePixel — Recover a Message Workflow Controller
+     * Dedicated, uncluttered workflow separate from Hide.
+     * Warns about lossy edits/screenshots and requires explicit confirmation
+     * before revealing recovered text on-screen in Results & quality.
+     */
+
+    const { getState, patchRecover, patchResult, setActiveMode, hasUnsavedRecoverInput, resetRecoverSlice } = __spRequire("state/store.js");
+    const { extractMessageRequest } = __spRequire("services/stego-service.js");
+    const { initUploadDropzone } = __spRequire("components/upload-dropzone.js");
+    const { renderFilePreview } = __spRequire("components/file-preview.js");
+    const { initPasswordField, resetPasswordFieldVisibility } = __spRequire("components/password-field.js");
+    const { showToast, showConfirmDialog } = __spRequire("components/toast-and-dialog.js");
+    const { validatePassword } = __spRequire("utils/validation.js");
+    const { announce, scrollToSection, setFieldError } = __spRequire("utils/accessibility.js");
+    const { revokeTrackedObjectUrl, clearInputElement } = __spRequire("utils/cleanup.js");
+
+    const STATUS_META = Object.freeze({
+      ready: { label: "Ready", icon: "○" },
+      processing: { label: "Processing", icon: "◐" },
+      complete: { label: "Complete", icon: "✓" },
+      attention: { label: "Needs attention", icon: "!" },
+    });
+
+    function setStatusBadge(badgeEl, statusKey) {
+      if (!badgeEl) return;
+      const meta = STATUS_META[statusKey] || STATUS_META.ready;
+      badgeEl.dataset.status = statusKey;
+      badgeEl.innerHTML = `<span aria-hidden="true">${meta.icon}</span><span>${meta.label}</span>`;
+    }
+
+    function initRecoverController({ onHistoryRefresh }) {
+      const form = document.getElementById("recover-form");
+      const dropzoneEl = document.getElementById("recover-dropzone");
+      const fileInput = document.getElementById("recover-file-input");
+      const browseBtn = document.getElementById("recover-browse-btn");
+      const fileErrorEl = document.getElementById("recover-file-error");
+      const previewEls = {
+        previewEl: document.getElementById("recover-file-preview"),
+        imgEl: document.getElementById("recover-preview-img"),
+        nameEl: document.getElementById("recover-preview-name"),
+        sizeEl: document.getElementById("recover-preview-size"),
+        dimsEl: document.getElementById("recover-preview-dims"),
+        formatEl: document.getElementById("recover-preview-format"),
+      };
+      const replaceBtn = document.getElementById("recover-replace-btn");
+      const removeBtn = document.getElementById("recover-remove-btn");
+
+      const passwordInput = document.getElementById("recover-password");
+      const passwordToggleBtn = document.getElementById("recover-password-toggle");
+      const passwordErrorEl = document.getElementById("recover-password-error");
+      const confirmCheckbox = document.getElementById("recover-confirm-reveal");
+      const confirmErrorEl = document.getElementById("recover-confirm-error");
+
+      const statusBadge = document.getElementById("recover-status-badge");
+      const processingBanner = document.getElementById("recover-processing-banner");
+      const errorBanner = document.getElementById("recover-error-banner");
+      const errorText = document.getElementById("recover-error-text");
+      const errorReqId = document.getElementById("recover-error-reqid");
+
+      const submitBtn = document.getElementById("recover-submit-btn");
+      const resetBtn = document.getElementById("recover-reset-btn");
+
+      initPasswordField({ inputEl: passwordInput, toggleBtn: passwordToggleBtn });
+
+      function clearErrorBanner() {
+        if (errorBanner) errorBanner.hidden = true;
+        if (errorText) errorText.textContent = "";
+        if (errorReqId) {
+          errorReqId.textContent = "";
+          errorReqId.hidden = true;
+        }
+      }
+
+      function showErrorBanner(message, requestId = null) {
+        if (!errorBanner || !errorText) return;
+        errorText.textContent = message;
+        if (errorReqId && requestId) {
+          errorReqId.textContent = `Reference ID: ${requestId}`;
+          errorReqId.hidden = false;
+        } else if (errorReqId) {
+          errorReqId.hidden = true;
+        }
+        errorBanner.hidden = false;
+      }
+
+      function syncUI() {
+        const { recover } = getState();
+        setStatusBadge(statusBadge, recover.status);
+        if (processingBanner) processingBanner.hidden = !recover.isSubmitting;
+        if (submitBtn) {
+          submitBtn.disabled = recover.isSubmitting;
+          submitBtn.innerHTML = recover.isSubmitting
+            ? `<span class="btn-spinner" aria-hidden="true"></span><span>Extracting &amp; decrypting…</span>`
+            : `<span>Extract &amp; decrypt</span><span aria-hidden="true">→</span>`;
+        }
+        if (resetBtn) resetBtn.disabled = recover.isSubmitting;
+      }
+
+      function removeStegoFile() {
+        const { recover } = getState();
+        if (recover.previewUrl) revokeTrackedObjectUrl(recover.previewUrl);
+        clearInputElement(fileInput);
+        patchRecover({ file: null, previewUrl: null, metadata: null, status: "ready" });
+        renderFilePreview(previewEls, null);
+        if (dropzoneEl) dropzoneEl.hidden = false;
+        setFieldError(dropzoneEl, fileErrorEl, "");
+        syncUI();
+        announce("Stego image removed.");
+      }
+
+      function performReset() {
+        const { recover } = getState();
+        if (recover.previewUrl) revokeTrackedObjectUrl(recover.previewUrl);
+        clearInputElement(fileInput);
+        if (passwordInput) passwordInput.value = "";
+        if (confirmCheckbox) confirmCheckbox.checked = false;
+        resetPasswordFieldVisibility(passwordInput, passwordToggleBtn);
+        setFieldError(dropzoneEl, fileErrorEl, "");
+        setFieldError(passwordInput, passwordErrorEl, "");
+        setFieldError(confirmCheckbox, confirmErrorEl, "");
+        clearErrorBanner();
+        resetRecoverSlice();
+        renderFilePreview(previewEls, null);
+        if (dropzoneEl) dropzoneEl.hidden = false;
+        syncUI();
+        showToast("Recover form cleared.", "info");
+      }
+
+      initUploadDropzone({
+        dropzoneEl,
+        inputEl: fileInput,
+        browseBtn,
+        onFileAccepted: ({ file, previewUrl, metadata }) => {
+          const prevUrl = getState().recover.previewUrl;
+          if (prevUrl) revokeTrackedObjectUrl(prevUrl);
+          setActiveMode("recover");
+          setFieldError(dropzoneEl, fileErrorEl, "");
+          clearErrorBanner();
+          patchRecover({ file, previewUrl, metadata, status: "ready", error: null });
+          renderFilePreview(previewEls, { previewUrl, metadata });
+          if (dropzoneEl) dropzoneEl.hidden = true;
+          syncUI();
+          announce(`Stego image selected: ${metadata.name}, ${metadata.width} by ${metadata.height} pixels.`);
+        },
+        onError: (msg) => {
+          setFieldError(dropzoneEl, fileErrorEl, msg);
+          patchRecover({ status: "attention" });
+          syncUI();
+          announce(msg, "assertive");
+        },
+      });
+
+      if (replaceBtn) replaceBtn.addEventListener("click", () => fileInput && fileInput.click());
+      if (removeBtn) removeBtn.addEventListener("click", removeStegoFile);
+
+      if (passwordInput) {
+        passwordInput.addEventListener("input", () => {
+          setActiveMode("recover");
+          patchRecover({ password: passwordInput.value, status: "ready" });
+          if (passwordInput.getAttribute("aria-invalid") === "true" && validatePassword(passwordInput.value).valid) {
+            setFieldError(passwordInput, passwordErrorEl, "");
+          }
+        });
+      }
+
+      if (confirmCheckbox) {
+        confirmCheckbox.addEventListener("change", () => {
+          patchRecover({ confirmRevealBeforeSubmit: confirmCheckbox.checked });
+          if (confirmCheckbox.checked) {
+            setFieldError(confirmCheckbox, confirmErrorEl, "");
+          }
+        });
+      }
+
+      if (resetBtn) {
+        resetBtn.addEventListener("click", () => {
+          if (hasUnsavedRecoverInput()) {
+            showConfirmDialog({
+              title: "Clear Recover workflow inputs?",
+              body: "Your selected stego image and entered password will be removed from this browser session.",
+              confirmLabel: "Clear inputs",
+              onConfirm: performReset,
+            });
+          } else {
+            performReset();
+          }
+        });
+      }
+
+      if (form) {
+        form.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const { recover } = getState();
+          if (recover.isSubmitting) return;
+
+          setActiveMode("recover");
+          clearErrorBanner();
+
+          let hasError = false;
+          if (!recover.file) {
+            setFieldError(dropzoneEl, fileErrorEl, "Please select a stego PNG or BMP image.");
+            hasError = true;
+          } else {
+            setFieldError(dropzoneEl, fileErrorEl, "");
+          }
+
+          const pwCheck = validatePassword(recover.password);
+          setFieldError(passwordInput, passwordErrorEl, pwCheck.valid ? "" : pwCheck.message);
+          if (!pwCheck.valid) hasError = true;
+
+          if (!confirmCheckbox || !confirmCheckbox.checked) {
+            setFieldError(
+              confirmCheckbox,
+              confirmErrorEl,
+              "Please confirm that decrypted content may appear on this screen after recovery."
+            );
+            hasError = true;
+          } else {
+            setFieldError(confirmCheckbox, confirmErrorEl, "");
+          }
+
+          if (hasError) {
+            patchRecover({ status: "attention" });
+            syncUI();
+            announce("Please complete the required fields to extract and decrypt.", "assertive");
+            const firstInvalid = form.querySelector("[aria-invalid='true']");
+            if (firstInvalid && typeof firstInvalid.focus === "function") firstInvalid.focus();
+            return;
+          }
+
+          patchRecover({ isSubmitting: true, status: "processing", error: null });
+          syncUI();
+          announce("Uploading stego image to extract and authenticate encrypted payload.");
+
+          try {
+            const res = await extractMessageRequest({
+              stegoFile: recover.file,
+              password: recover.password,
+            });
+
+            // Clear password input immediately after success
+            if (passwordInput) passwordInput.value = "";
+            resetPasswordFieldVisibility(passwordInput, passwordToggleBtn);
+
+            patchRecover({
+              isSubmitting: false,
+              status: "complete",
+              password: "",
+              requestId: res.requestId || null,
+            });
+
+            // Always start masked behind explicit "Reveal message" control
+            patchResult({
+              type: "recover-success",
+              sourceMode: "recover",
+              originalPreviewUrl: null,
+              stegoDataUri: null,
+              stegoFilename: null,
+              metrics: null,
+              recoveredMessage: res.message,
+              isMessageRevealed: false,
+              error: null,
+              timestamp: new Date().toISOString(),
+            });
+
+            syncUI();
+            showToast("Encrypted payload authenticated. Ready to reveal in Results.", "success");
+            if (typeof onHistoryRefresh === "function") onHistoryRefresh();
+            scrollToSection("results", "#results-heading");
+          } catch (err) {
+            const friendly = err && err.message ? err.message : "Could not extract or decrypt a message from this image.";
+            const reqId = err && err.requestId ? err.requestId : null;
+            patchRecover({ isSubmitting: false, status: "attention", error: { message: friendly, requestId: reqId } });
+            showErrorBanner(friendly, reqId);
+            syncUI();
+            showToast(friendly, "error", 6200);
+          }
+        });
+      }
+
+      syncUI();
+
+      return { syncUI, performReset };
+    }
+
+    return { initRecoverController };
+
+  };
+
+  __spFactories["workflows/results-controller.js"] = function (__spRequire) {
+    /**
+     * SecurePixel — Results & Quality Controller
+     * Renders server-verified Hide outputs (comparison + metrics + safe download)
+     * and Recover outputs (masked by default, reveal-gated copy, Clear Result),
+     * plus collapsible metadata-only operational history from GET /api/history.
+     */
+
+    const { getState, patchResult, clearResultSlice } = __spRequire("state/store.js");
+    const { initImageComparison } = __spRequire("components/image-comparison.js");
+    const { renderMetricsPanel } = __spRequire("components/metric-panel.js");
+    const { downloadStegoImage } = __spRequire("services/download-service.js");
+    const { fetchProcessingHistory } = __spRequire("services/stego-service.js");
+    const { showToast } = __spRequire("components/toast-and-dialog.js");
+    const { announce, scrollToSection } = __spRequire("utils/accessibility.js");
+    const { formatTimestamp, truncateFilename } = __spRequire("utils/formatters.js");
+    const { revokeTrackedObjectUrl } = __spRequire("utils/cleanup.js");
+
+    function initResultsController({ onStartAgainHide, onStartAgainRecover }) {
+      const emptyState = document.getElementById("results-empty");
+      const hideOutcome = document.getElementById("results-hide-outcome");
+      const recoverOutcome = document.getElementById("results-recover-outcome");
+      const resultsStatusBadge = document.getElementById("results-status-badge");
+
+      // Hide outcome elements
+      const hideFilenameEl = document.getElementById("result-stego-filename");
+      const hideTimestampEl = document.getElementById("result-hide-timestamp");
+      const downloadBtn = document.getElementById("result-download-btn");
+      const downloadHintEl = document.getElementById("result-download-feedback");
+      const sendToRecoverBtn = document.getElementById("result-try-recover-btn");
+      const clearHideResultBtn = document.getElementById("result-hide-clear-btn");
+
+      const origSliderImg = document.getElementById("compare-orig-img");
+      const stegoSliderImg = document.getElementById("compare-stego-img");
+      const origSideImg = document.getElementById("side-orig-img");
+      const stegoSideImg = document.getElementById("side-stego-img");
+      const metricsGrid = document.getElementById("results-metrics-grid");
+
+      // Recover outcome elements
+      const recoverTimestampEl = document.getElementById("result-recover-timestamp");
+      const maskedBox = document.getElementById("recovered-masked-box");
+      const revealedBox = document.getElementById("recovered-revealed-box");
+      const recoveredTextEl = document.getElementById("recovered-plaintext-content");
+      const revealBtn = document.getElementById("reveal-message-btn");
+      const hideAgainBtn = document.getElementById("remask-message-btn");
+      const copyBtn = document.getElementById("copy-message-btn");
+      const copyFeedbackEl = document.getElementById("copy-feedback");
+      const clearRecoverBtn = document.getElementById("clear-recover-result-btn");
+      const recoverAgainBtn = document.getElementById("result-recover-again-btn");
+
+      // History elements
+      const historyDisclosure = document.getElementById("history-disclosure");
+      const historyRefreshBtn = document.getElementById("history-refresh-btn");
+      const historyBody = document.getElementById("history-table-body");
+      const historyEmpty = document.getElementById("history-empty-note");
+      const historyTableWrap = document.getElementById("history-table-wrap");
+
+      const comparison = initImageComparison({
+        sliderBtn: document.getElementById("compare-mode-slider"),
+        sideBySideBtn: document.getElementById("compare-mode-side"),
+        sliderView: document.getElementById("compare-slider-view"),
+        sideBySideView: document.getElementById("compare-side-view"),
+        stageEl: document.getElementById("compare-slider-stage"),
+        overlayEl: document.getElementById("compare-overlay"),
+        dividerEl: document.getElementById("compare-divider"),
+        handleEl: document.getElementById("compare-handle"),
+        rangeInput: document.getElementById("compare-range-input"),
+        percentLabel: document.getElementById("compare-percent-label"),
+      });
+
+      function setStatus(key, label, icon) {
+        if (!resultsStatusBadge) return;
+        resultsStatusBadge.dataset.status = key;
+        resultsStatusBadge.innerHTML = `<span aria-hidden="true">${icon}</span><span>${label}</span>`;
+      }
+
+      function renderResult() {
+        const { result } = getState();
+
+        if (!result.type) {
+          emptyState.hidden = false;
+          hideOutcome.hidden = true;
+          recoverOutcome.hidden = true;
+          setStatus("ready", "Awaiting result", "○");
+          return;
+        }
+
+        emptyState.hidden = true;
+
+        if (result.type === "hide-success") {
+          hideOutcome.hidden = false;
+          recoverOutcome.hidden = true;
+          setStatus("complete", "Complete", "✓");
+
+          if (hideFilenameEl) {
+            hideFilenameEl.textContent = result.stegoFilename || "securepixel_output.png";
+          }
+          if (hideTimestampEl) {
+            hideTimestampEl.textContent = `Completed ${formatTimestamp(result.timestamp)}`;
+          }
+          if (downloadHintEl) downloadHintEl.textContent = "";
+
+          if (origSliderImg && result.originalPreviewUrl) {
+            origSliderImg.src = result.originalPreviewUrl;
+          }
+          if (origSideImg && result.originalPreviewUrl) {
+            origSideImg.src = result.originalPreviewUrl;
+          }
+          if (stegoSliderImg && result.stegoDataUri) {
+            stegoSliderImg.src = result.stegoDataUri;
+          }
+          if (stegoSideImg && result.stegoDataUri) {
+            stegoSideImg.src = result.stegoDataUri;
+          }
+
+          if (downloadBtn) {
+            downloadBtn.disabled = !result.stegoDataUri && !result.stegoFilename;
+          }
+
+          comparison.setPercent(50);
+          renderMetricsPanel(metricsGrid, result.metrics);
+          announce("Stego image and verified quality metrics are ready in the Results section.");
+          return;
+        }
+
+        if (result.type === "recover-success") {
+          hideOutcome.hidden = true;
+          recoverOutcome.hidden = false;
+          setStatus("complete", "Authenticated", "✓");
+
+          if (recoverTimestampEl) {
+            recoverTimestampEl.textContent = `Authenticated ${formatTimestamp(result.timestamp)}`;
+          }
+
+          const revealed = Boolean(result.isMessageRevealed);
+          if (maskedBox) maskedBox.hidden = revealed;
+          if (revealedBox) revealedBox.hidden = !revealed;
+          if (copyBtn) copyBtn.disabled = !revealed;
+          if (copyFeedbackEl) copyFeedbackEl.textContent = "";
+
+          if (recoveredTextEl) {
+            // Populate textContent only when revealed; clear from DOM when masked
+            recoveredTextEl.textContent = revealed ? (result.recoveredMessage || "") : "";
+          }
+          return;
+        }
+      }
+
+      function clearCurrentResult() {
+        const { result, hide } = getState();
+        if (result.originalPreviewUrl && result.originalPreviewUrl !== hide.previewUrl) {
+          revokeTrackedObjectUrl(result.originalPreviewUrl);
+        }
+        if (recoveredTextEl) recoveredTextEl.textContent = "";
+        if (origSliderImg) origSliderImg.removeAttribute("src");
+        if (stegoSliderImg) stegoSliderImg.removeAttribute("src");
+        if (origSideImg) origSideImg.removeAttribute("src");
+        if (stegoSideImg) stegoSideImg.removeAttribute("src");
+        if (metricsGrid) metricsGrid.innerHTML = "";
+        clearResultSlice();
+        renderResult();
+        showToast("Result cleared from this session.", "info");
+        announce("Session result and any displayed content have been cleared.");
+      }
+
+      if (downloadBtn) {
+        downloadBtn.addEventListener("click", async () => {
+          const { result } = getState();
+          downloadBtn.disabled = true;
+          if (downloadHintEl) downloadHintEl.textContent = "Preparing lossless PNG download…";
+          try {
+            const res = await downloadStegoImage({
+              filename: result.stegoFilename,
+              dataUri: result.stegoDataUri,
+            });
+            if (downloadHintEl) downloadHintEl.textContent = `Saved ${res.filename}. Keep it as PNG/BMP to preserve embedded bits.`;
+            showToast(`Downloaded ${res.filename}`, "success");
+          } catch (err) {
+            const msg = err && err.message ? err.message : "Download failed. Please try again.";
+            if (downloadHintEl) downloadHintEl.textContent = msg;
+            showToast(msg, "error");
+          } finally {
+            downloadBtn.disabled = false;
+          }
+        });
+      }
+
+      if (revealBtn) {
+        revealBtn.addEventListener("click", () => {
+          patchResult({ isMessageRevealed: true });
+          renderResult();
+          announce("Recovered message revealed on screen.");
+        });
+      }
+
+      if (hideAgainBtn) {
+        hideAgainBtn.addEventListener("click", () => {
+          patchResult({ isMessageRevealed: false });
+          renderResult();
+          announce("Recovered message masked again.");
+        });
+      }
+
+      if (copyBtn) {
+        copyBtn.addEventListener("click", async () => {
+          const { result } = getState();
+          if (!result.isMessageRevealed || typeof result.recoveredMessage !== "string") return;
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              await navigator.clipboard.writeText(result.recoveredMessage);
+            } else {
+              // Safe fallback for non-HTTPS contexts
+              const temp = document.createElement("textarea");
+              temp.value = result.recoveredMessage;
+              temp.setAttribute("readonly", "");
+              temp.style.position = "fixed";
+              temp.style.opacity = "0";
+              document.body.appendChild(temp);
+              temp.select();
+              document.execCommand("copy");
+              document.body.removeChild(temp);
+            }
+            if (copyFeedbackEl) copyFeedbackEl.textContent = "Copied to clipboard.";
+            showToast("Recovered message copied to clipboard.", "success");
+          } catch {
+            const msg = "Clipboard access was blocked. Select and copy the text manually.";
+            if (copyFeedbackEl) copyFeedbackEl.textContent = msg;
+            showToast(msg, "error");
+          }
+        });
+      }
+
+      if (clearHideResultBtn) clearHideResultBtn.addEventListener("click", clearCurrentResult);
+      if (clearRecoverBtn) clearRecoverBtn.addEventListener("click", clearCurrentResult);
+
+      if (sendToRecoverBtn) {
+        sendToRecoverBtn.addEventListener("click", () => {
+          scrollToSection("recover", "#recover-dropzone");
+        });
+      }
+
+      if (recoverAgainBtn) {
+        recoverAgainBtn.addEventListener("click", () => {
+          if (typeof onStartAgainRecover === "function") onStartAgainRecover();
+          scrollToSection("recover", "#recover-dropzone");
+        });
+      }
+
+      const startHideBtn = document.getElementById("results-empty-hide-btn");
+      const startRecoverBtn = document.getElementById("results-empty-recover-btn");
+      if (startHideBtn) {
+        startHideBtn.addEventListener("click", () => {
+          if (typeof onStartAgainHide === "function") onStartAgainHide();
+          scrollToSection("hide", "#hide-dropzone");
+        });
+      }
+      if (startRecoverBtn) {
+        startRecoverBtn.addEventListener("click", () => {
+          if (typeof onStartAgainRecover === "function") onStartAgainRecover();
+          scrollToSection("recover", "#recover-dropzone");
+        });
+      }
+
+      async function refreshHistory() {
+        if (!historyBody || !historyEmpty || !historyTableWrap) return;
+        try {
+          const items = await fetchProcessingHistory();
+          historyBody.innerHTML = "";
+          if (!items.length) {
+            historyTableWrap.hidden = true;
+            historyEmpty.hidden = false;
+            historyEmpty.textContent = "No server operations recorded yet.";
+            return;
+          }
+
+          items.slice(0, 20).forEach((row) => {
+            const tr = document.createElement("tr");
+
+            const opTd = document.createElement("td");
+            const pill = document.createElement("span");
+            const isExtract = String(row.operation || "").toLowerCase() === "extract";
+            pill.className = isExtract ? "op-pill op-pill--extract" : "op-pill";
+            pill.textContent = row.operation || "—";
+            opTd.appendChild(pill);
+
+            const fileTd = document.createElement("td");
+            fileTd.textContent = truncateFilename(row.original_filename || "—", 28);
+            fileTd.title = row.original_filename || "";
+
+            const dimsTd = document.createElement("td");
+            dimsTd.className = "mono-cell";
+            dimsTd.textContent = row.image_width && row.image_height
+              ? `${row.image_width} × ${row.image_height}`
+              : "—";
+
+            const sizeTd = document.createElement("td");
+            sizeTd.className = "mono-cell";
+            sizeTd.textContent = Number.isFinite(Number(row.message_size)) ? `${row.message_size} B` : "—";
+
+            const algTd = document.createElement("td");
+            algTd.className = "mono-cell";
+            algTd.textContent = row.encryption_algorithm || "AES-256-GCM";
+
+            const timeTd = document.createElement("td");
+            timeTd.className = "mono-cell";
+            timeTd.textContent = formatTimestamp(row.created_at);
+
+            tr.append(opTd, fileTd, dimsTd, sizeTd, algTd, timeTd);
+            historyBody.appendChild(tr);
+          });
+
+          historyEmpty.hidden = true;
+          historyTableWrap.hidden = false;
+        } catch {
+          historyTableWrap.hidden = true;
+          historyEmpty.hidden = false;
+          historyEmpty.textContent = "Backend metadata history is unavailable while the API is offline.";
+        }
+      }
+
+      if (historyDisclosure) {
+        historyDisclosure.addEventListener("toggle", () => {
+          if (historyDisclosure.open) refreshHistory();
+        });
+      }
+      if (historyRefreshBtn) {
+        historyRefreshBtn.addEventListener("click", refreshHistory);
+      }
+
+      renderResult();
+
+      return { renderResult, refreshHistory };
+    }
+
+    return { initResultsController };
+
+  };
+
+  __spFactories["app.js"] = function (__spRequire) {
+    /**
+     * SecurePixel — Application Bootstrap (CV-P03-021)
+     * Connects navigation, subtle hero optical pixel canvas, workflow controllers,
+     * persistent progress stepper, backend health status, scroll reveals, and cleanup.
+     */
+
+    const { subscribe, getState, updateApiStatus, setActiveMode } = __spRequire("state/store.js");
+    const { computeHideStep, computeRecoverStep } = __spRequire("state/workflow-state.js");
+    const { checkApiHealth } = __spRequire("services/stego-service.js");
+    const { initNavigation } = __spRequire("components/navigation.js");
+    const { initDualClock } = __spRequire("components/dual-clock.js");
+    const { renderPersistentStepper } = __spRequire("components/stepper.js");
+    const { initPrivacyDialog } = __spRequire("components/toast-and-dialog.js");
+    const { initHideController } = __spRequire("workflows/hide-controller.js");
+    const { initRecoverController } = __spRequire("workflows/recover-controller.js");
+    const { initResultsController } = __spRequire("workflows/results-controller.js");
+    const { initLiveRegions, prefersReducedMotion, scrollToSection } = __spRequire("utils/accessibility.js");
+    const { revokeAllObjectUrls } = __spRequire("utils/cleanup.js");
+
+    function renderApiPills(status) {
+      const pills = document.querySelectorAll("[data-api-status-pill]");
+      const labelMap = {
+        checking: "Checking",
+        online: "Online",
+        offline: "Offline",
+      };
+      const titleMap = {
+        checking: "Checking backend API connectivity…",
+        online: "Backend API is online — click to re-check",
+        offline: "Backend API is offline — UI preview works locally; click to retry",
+      };
+      pills.forEach((pill) => {
+        pill.dataset.state = status;
+        pill.title = titleMap[status] || "Backend API status";
+        const textEl = pill.querySelector(".api-pill-text");
+        if (textEl) textEl.textContent = labelMap[status] || "API";
+      });
+    }
+
+    function initHeroCanvas() {
+      const canvas = document.getElementById("hero-pixel-canvas");
+      if (!canvas || prefersReducedMotion()) return;
+
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      const cols = 20;
+      const rows = 15;
+      const cells = [];
+
+      for (let r = 0; r < rows; r += 1) {
+        for (let c = 0; c < cols; c += 1) {
+          // Deterministic pseudo-texture bias toward central architectural plate
+          const dist = Math.hypot((c - cols * 0.54) / cols, (r - rows * 0.46) / rows);
+          if (dist < 0.42 && ((r * 7 + c * 13) % 11) < 3) {
+            cells.push({
+              c,
+              r,
+              phase: (c * 0.45 + r * 0.65) % (Math.PI * 2),
+              speed: 0.45 + ((c + r) % 4) * 0.14,
+              brass: (c + r) % 5 === 0,
+            });
+          }
+        }
+      }
+
+      let rafId = null;
+      let running = true;
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function draw(now) {
+        if (!running) return;
+        const rect = canvas.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+        const cw = w / cols;
+        const ch = h / rows;
+
+        ctx.clearRect(0, 0, w, h);
+
+        const t = now * 0.001;
+        cells.forEach((cell) => {
+          const wave = (Math.sin(t * cell.speed + cell.phase) + 1) * 0.5;
+          const alpha = 0.04 + wave * 0.24;
+          ctx.fillStyle = cell.brass
+            ? `rgba(217, 186, 97, ${alpha.toFixed(3)})`
+            : `rgba(244, 240, 230, ${(alpha * 0.5).toFixed(3)})`;
+          ctx.fillRect(
+            Math.floor(cell.c * cw) + 2,
+            Math.floor(cell.r * ch) + 2,
+            Math.max(2, Math.floor(cw) - 4),
+            Math.max(2, Math.floor(ch) - 4)
+          );
+        });
+
+        rafId = window.requestAnimationFrame(draw);
+      }
+
+      resize();
+      window.addEventListener("resize", resize, { passive: true });
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          running = false;
+          if (rafId) window.cancelAnimationFrame(rafId);
+        } else if (!running && !prefersReducedMotion()) {
+          running = true;
+          rafId = window.requestAnimationFrame(draw);
+        }
+      });
+
+      rafId = window.requestAnimationFrame(draw);
+    }
+
+    function initScrollReveals() {
+      const nodes = Array.from(document.querySelectorAll(".reveal"));
+      if (!nodes.length) return;
+      if (prefersReducedMotion() || !("IntersectionObserver" in window)) {
+        nodes.forEach((n) => n.classList.add("is-visible"));
+        return;
+      }
+
+      // Mark elements currently in/above the viewport visible immediately before enabling transitions
+      const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+      nodes.forEach((n) => {
+        const rect = n.getBoundingClientRect();
+        if (rect.top < vh * 1.05) {
+          n.classList.add("is-visible");
+        }
+      });
+
+      document.documentElement.classList.add("sp-js-ready");
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("is-visible");
+              observer.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.04, rootMargin: "0px 0px -10px 0px" }
+      );
+
+      nodes.forEach((n) => {
+        if (!n.classList.contains("is-visible")) observer.observe(n);
+      });
+
+      // Safety fallback: ensure nothing stays hidden on short screens or instant anchor jumps
+      window.addEventListener("hashchange", () => {
+        nodes.forEach((n) => n.classList.add("is-visible"));
+      }, { passive: true });
+    }
+
+    function bootstrap() {
+      initLiveRegions();
+      initNavigation();
+      initDualClock();
+      initPrivacyDialog();
+      initHeroCanvas();
+      initScrollReveals();
+
+      const stepperEls = {
+        barEl: document.getElementById("workflow-stepper-bar"),
+        modeLabelEl: document.getElementById("stepper-mode-label"),
+        listEl: document.getElementById("stepper-bar-list"),
+      };
+
+      let resultsCtrl = null;
+      let hideCtrl = null;
+      let recoverCtrl = null;
+
+      resultsCtrl = initResultsController({
+        onStartAgainHide: () => setActiveMode("hide"),
+        onStartAgainRecover: () => setActiveMode("recover"),
+      });
+
+      hideCtrl = initHideController({
+        onHistoryRefresh: () => {
+          const disc = document.getElementById("history-disclosure");
+          if (disc && disc.open && resultsCtrl) resultsCtrl.refreshHistory();
+        },
+      });
+
+      recoverCtrl = initRecoverController({
+        onHistoryRefresh: () => {
+          const disc = document.getElementById("history-disclosure");
+          if (disc && disc.open && resultsCtrl) resultsCtrl.refreshHistory();
+        },
+      });
+
+      // Hero & CTA task selector buttons (preserve entered info unless user resets)
+      document.querySelectorAll("[data-select-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const mode = btn.getAttribute("data-select-mode");
+          if (mode === "hide") {
+            setActiveMode("hide");
+            scrollToSection("hide", "#hide-dropzone");
+          } else if (mode === "recover") {
+            setActiveMode("recover");
+            scrollToSection("recover", "#recover-dropzone");
+          }
+        });
+      });
+
+      // Reactive store updates
+      subscribe((state, slice) => {
+        if (slice === "api" || slice === "all") {
+          renderApiPills(state.apiStatus);
+        }
+        if (slice === "result" || slice === "all") {
+          if (resultsCtrl) resultsCtrl.renderResult();
+        }
+        if (slice === "mode" || slice === "hide" || slice === "recover" || slice === "result" || slice === "all") {
+          if (state.activeMode === "hide") {
+            const step = computeHideStep({
+              file: state.hide.file,
+              message: state.hide.message,
+              password: state.hide.password,
+              isSubmitting: state.hide.isSubmitting,
+              hasCompleteResult: state.result.type === "hide-success",
+            });
+            renderPersistentStepper(stepperEls, "hide", step);
+          } else if (state.activeMode === "recover") {
+            const step = computeRecoverStep({
+              file: state.recover.file,
+              password: state.recover.password,
+              isSubmitting: state.recover.isSubmitting,
+              hasRecoverResult: state.result.type === "recover-success",
+            });
+            renderPersistentStepper(stepperEls, "recover", step);
+          } else {
+            renderPersistentStepper(stepperEls, null, 1);
+          }
+        }
+      });
+
+      // Check backend health cleanly without throwing unhandled errors
+      renderApiPills(getState().apiStatus);
+      checkApiHealth()
+        .then(({ ok }) => updateApiStatus(ok ? "online" : "offline"))
+        .catch(() => updateApiStatus("offline"));
+
+      // Allow clicking API badge to re-check backend status
+      document.querySelectorAll("[data-api-status-pill]").forEach((pill) => {
+        pill.addEventListener("click", () => {
+          updateApiStatus("checking");
+          checkApiHealth()
+            .then(({ ok }) => updateApiStatus(ok ? "online" : "offline"))
+            .catch(() => updateApiStatus("offline"));
+        });
+      });
+
+      // Ensure temporary object URLs are revoked when leaving page
+      window.addEventListener("beforeunload", () => {
+        revokeAllObjectUrls();
+      });
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", bootstrap);
+    } else {
+      bootstrap();
+    }
+
+  };
+
+  __spRequire("app.js");
+})();

@@ -1,0 +1,98 @@
+/* ==========================================================================
+   Section 03 — Hide a Message Workflow (Precision Editorial Studio)
+   ========================================================================== */
+
+.workflow-panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--ivory-border);
+}
+
+.hide-form-stack {
+  display: grid;
+  gap: var(--space-6);
+}
+
+/* Highlighted non-secret Pre-submit Review Summary box */
+.review-summary {
+  position: relative;
+  padding: 1.35rem 1.45rem;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(23, 58, 36, 0.22);
+  border-left: 3px solid var(--brass);
+  background:
+    linear-gradient(155deg, rgba(255, 253, 248, 0.94) 0%, rgba(238, 232, 218, 0.85) 100%);
+  box-shadow: var(--glass-light-specular), var(--shadow-xs);
+  display: grid;
+  gap: var(--space-4);
+}
+
+.review-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem 1.35rem;
+}
+
+.review-item {
+  padding-top: 0.55rem;
+  border-top: 1px dashed rgba(16, 18, 15, 0.14);
+}
+
+.review-item dt {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--brass-muted);
+}
+
+.review-item dd {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-on-light);
+  margin-top: 0.2rem;
+  word-break: break-word;
+}
+
+.workflow-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--ivory-border);
+}
+
+.processing-banner {
+  display: grid;
+  gap: var(--space-3);
+  padding: 1.25rem 1.35rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--warning-border);
+  border-left: 3px solid var(--brass);
+  background: linear-gradient(145deg, #fff8ea, var(--warning-bg));
+  color: var(--warning);
+  box-shadow: var(--shadow-xs);
+}
+
+.privacy-footnote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0.95rem 1.15rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--ivory-border-strong);
+  background: rgba(255, 253, 248, 0.72);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  color: var(--text-on-light-muted);
+  line-height: 1.58;
+}

@@ -1,31 +1,1302 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SecurePixel — Secure Image Steganography</title>
-  <link rel="stylesheet" href="/style.css" />
+  <title>SecurePixel · Secure Image Steganography (CV-P03-021)</title>
+  <meta name="description"
+    content="SecurePixel (CV-P03-021): an educational prototype interface for AES-256-GCM encryption and OpenCV adaptive-LSB image steganography." />
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/brand-mark.svg" />
+
+  <!-- Non-blocking editorial typography pairing with robust system fallbacks -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Manrope:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+
+  <link rel="stylesheet" href="./css/main.css" />
 </head>
+
 <body>
-  <header class="topbar"><a class="brand" href="#home"><span class="brand-mark">SP</span><span><strong>SecurePixel</strong><small>Secure Image Steganography</small></span></a><nav><a href="#home">Home</a><a href="#about">About</a></nav></header>
-  <main id="home" class="container">
-    <section class="hero"><div class="eyebrow">AES-256-GCM · ADAPTIVE LSB · LOCAL-FIRST</div><h1>Hide your message<br /><em>inside an image.</em></h1><p>Encrypt sensitive text and securely embed it inside a PNG or BMP. Your password and plaintext never leave this local application.</p><div class="hero-note"><span class="shield">✓</span><span><strong>Private by design</strong><br />Encrypted before it is hidden.</span></div></section>
-    <section class="work-grid">
-      <article class="card" id="hide-card"><div class="card-heading"><div class="number">01</div><div><h2>Hide a message</h2><p>Encrypt text and embed it in your cover image.</p></div></div>
-        <label class="upload-zone" id="cover-zone"><input id="cover-image" type="file" accept=".png,.bmp,image/png,image/bmp" /><span class="upload-icon">↑</span><strong>Drop a PNG or BMP here</strong><small>or click to browse · max 10 MB</small></label><img class="preview hidden" id="cover-preview" alt="Cover image preview" />
-        <label>Secret message<textarea id="secret-message" rows="5" placeholder="Type the message you want to protect…"></textarea></label>
-        <label>Password<div class="password-wrap"><input id="hide-password" type="password" placeholder="At least 8 characters" /><button class="eye" type="button" data-target="hide-password">Show</button></div></label>
-        <button class="primary" id="hide-btn">Encrypt &amp; hide message <span>→</span></button><div class="status" id="hide-status"></div>
-        <div class="result hidden" id="hide-result"><div class="result-title"><span class="success-dot">✓</span> Message embedded successfully</div><img class="preview" id="stego-preview" alt="Generated stego image" /><div class="metrics" id="metrics"></div><a class="download" id="download-link" download>Download stego image <span>↓</span></a></div>
-      </article>
-      <article class="card" id="extract-card"><div class="card-heading"><div class="number">02</div><div><h2>Extract a message</h2><p>Recover and decrypt a hidden message.</p></div></div>
-        <label class="upload-zone" id="stego-zone"><input id="stego-image" type="file" accept=".png,.bmp,image/png,image/bmp" /><span class="upload-icon">↑</span><strong>Drop a stego image here</strong><small>PNG or BMP · original image required</small></label><img class="preview hidden" id="stego-input-preview" alt="Stego image preview" />
-        <label>Password<div class="password-wrap"><input id="extract-password" type="password" placeholder="Enter the decryption password" /><button class="eye" type="button" data-target="extract-password">Show</button></div></label>
-        <button class="secondary" id="extract-btn">Extract &amp; decrypt <span>→</span></button><div class="status" id="extract-status"></div>
-        <div class="result hidden" id="extract-result"><div class="result-title"><span class="success-dot">✓</span> Message decrypted</div><div class="message-output" id="message-output"></div><button class="copy-btn" id="copy-btn">Copy message</button></div>
-      </article>
-    </section>
-    <section class="about" id="about"><div><div class="eyebrow">HOW IT WORKS</div><h2>Security in two layers.</h2></div><p>Your message is first encrypted with AES-256-GCM using a password-derived key. The authenticated payload is then distributed across texture-rich image pixels with a deterministic adaptive LSB algorithm.</p><div class="warning">Basic LSB steganography is intended for education and research. It is not guaranteed to resist advanced steganalysis, image transformations, or compression.</div></section>
-  </main><footer>Built for educational and research purposes. <span>SecurePixel MVP</span></footer><script src="/script.js"></script>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+      <div class="grain-overlay" aria-hidden="true"></div>
+
+      <!-- Screen-reader live status announcers -->
+      <div id="live-region-polite" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+      <div id="live-region-assertive" class="visually-hidden" aria-live="assertive" aria-atomic="true"></div>
+
+      <!-- ======================================================================
+       GLOBAL HEADER — FLOATING CINEMATIC GLASS COMMAND DOCK
+       ====================================================================== -->
+      <header id="site-header" class="site-header">
+        <div class="header-shell">
+          <div class="header-inner">
+            <!-- Left: Brand Signature -->
+            <a class="brand-link" href="#home" aria-label="SecurePixel home">
+              <span class="brand-mark-wrap">
+                <img class="brand-mark" src="./assets/icons/brand-mark.svg" alt="" width="34" height="34" />
+              </span>
+              <span class="brand-wordmark">
+                <span class="brand-name">SecurePixel</span>
+                <span class="brand-tag">CV-P03-021</span>
+              </span>
+            </a>
+
+            <!-- Center: Recessed Glass Segmented Navigation Rail -->
+            <nav class="nav-desktop" aria-label="Primary navigation">
+              <a class="nav-link" href="#how-it-works"><span>How it works</span></a>
+              <a class="nav-link" href="#hide"><span>Hide</span></a>
+              <a class="nav-link" href="#recover"><span>Recover</span></a>
+              <a class="nav-link" href="#results"><span>Results</span></a>
+              <a class="nav-link" href="#project"><span>Project</span></a>
+            </nav>
+
+            <!-- Right: Dual UTC/Local Clock Telemetry, API Status & CTA -->
+            <div class="header-actions">
+              <div class="clock-widget">
+                <button
+                  id="clock-popover-trigger"
+                  type="button"
+                  class="dual-clock-pill"
+                  aria-expanded="false"
+                  aria-controls="clock-popover"
+                  aria-label="Live UTC and automatic local country clock. Click for timezone details."
+                >
+                  <span class="clock-pulse" aria-hidden="true"></span>
+                  <span class="clock-segment">
+                    <span class="clock-tz-label clock-tz-label--utc">UTC</span>
+                    <span class="clock-time-val" data-clock-utc-time>--:--:--</span>
+                  </span>
+                  <span class="clock-divider" aria-hidden="true"></span>
+                  <span class="clock-segment">
+                    <span class="clock-tz-label clock-tz-label--local" data-clock-local-label>LOC</span>
+                    <span class="clock-time-val" data-clock-local-time>--:--:--</span>
+                  </span>
+                </button>
+
+                <!-- Expandable Timezone Telemetry Popover -->
+                <div id="clock-popover" class="clock-popover" role="region" aria-label="Timezone telemetry" hidden>
+                  <div class="clock-popover-head">
+                    <span class="card-kicker" style="color: var(--brass-bright);">Synchronized Time</span>
+                    <button id="clock-popover-close" type="button" class="clock-popover-close" aria-label="Close clock details">×</button>
+                  </div>
+                  <div class="clock-popover-grid">
+                    <div class="clock-readout-card">
+                      <span class="clock-card-label">Universal Coordinated Time · UTC+00:00</span>
+                      <strong class="clock-card-time" data-clock-utc-time>--:--:--</strong>
+                      <span class="clock-card-date" data-clock-utc-date>---</span>
+                    </div>
+                    <div class="clock-readout-card clock-readout-card--local">
+                      <span class="clock-card-label">
+                        <span data-clock-local-region>Local</span> · <span data-clock-local-offset>UTC</span>
+                      </span>
+                      <strong class="clock-card-time" data-clock-local-time>--:--:--</strong>
+                      <span class="clock-card-date">
+                        <span data-clock-local-date>---</span> · <span data-clock-local-zone>auto</span>
+                      </span>
+                    </div>
+                  </div>
+                  <p class="clock-popover-note">
+                    Local country time adapts automatically from your device timezone whenever opened worldwide (India, France, Germany, etc.).
+                  </p>
+                </div>
+              </div>
+
+              <button type="button" class="header-api-pill header-api-pill--desktop" data-api-status-pill
+                data-state="checking" title="Click to re-check backend API connectivity">
+                <span class="status-glyph" aria-hidden="true"></span>
+                <span class="api-pill-text">Checking</span>
+              </button>
+
+              <button type="button" class="btn btn--brass btn--sm header-cta" data-scroll-target="hide">
+                <span>Launch demo</span>
+                <span aria-hidden="true">→</span>
+              </button>
+
+              <button id="mobile-nav-toggle" type="button" class="nav-toggle" aria-expanded="false"
+                aria-controls="mobile-nav-drawer" aria-label="Open navigation menu">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <line x1="4" y1="7" x2="20" y2="7" />
+                  <line x1="4" y1="12" x2="20" y2="12" />
+                  <line x1="4" y1="17" x2="20" y2="17" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Mobile Navigation Drawer -->
+      <div id="mobile-nav-backdrop" class="mobile-nav-backdrop" hidden></div>
+      <aside id="mobile-nav-drawer" class="mobile-nav-drawer" role="dialog" aria-modal="true"
+        aria-label="Navigation menu" hidden>
+        <div class="mobile-nav-header">
+          <span class="brand-wordmark">
+            <span class="brand-name">SecurePixel</span>
+            <span class="brand-tag">CV-P03-021</span>
+          </span>
+          <button id="mobile-nav-close" type="button" class="nav-toggle" style="display:inline-flex"
+            aria-label="Close navigation menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <line x1="6" y1="6" x2="18" y2="18" />
+              <line x1="18" y1="6" x2="6" y2="18" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Mobile Live Dual Clock -->
+        <div class="mobile-clock-card">
+          <div class="mobile-clock-row">
+            <span class="clock-tz-label clock-tz-label--utc">UTC</span>
+            <span class="clock-time-val" data-clock-utc-time>--:--:--</span>
+          </div>
+          <div class="mobile-clock-row">
+            <span class="clock-tz-label clock-tz-label--local"><span data-clock-local-region>Local</span> (<span data-clock-local-label>LOC</span>)</span>
+            <span class="clock-time-val" data-clock-local-time>--:--:--</span>
+          </div>
+          <p class="clock-card-date" style="margin-top:0.2rem;">
+            <span data-clock-local-zone>auto</span> · <span data-clock-local-offset>UTC</span>
+          </p>
+        </div>
+
+        <nav class="mobile-nav-list" aria-label="Mobile navigation">
+          <a class="mobile-nav-link" href="#home"><span>Home</span><span aria-hidden="true">→</span></a>
+          <a class="mobile-nav-link" href="#how-it-works"><span>How it works</span><span aria-hidden="true">→</span></a>
+          <a class="mobile-nav-link" href="#hide"><span>Hide a message</span><span aria-hidden="true">→</span></a>
+          <a class="mobile-nav-link" href="#recover"><span>Recover a message</span><span aria-hidden="true">→</span></a>
+          <a class="mobile-nav-link" href="#results"><span>Results &amp; quality</span><span
+              aria-hidden="true">→</span></a>
+          <a class="mobile-nav-link" href="#project"><span>Project info</span><span aria-hidden="true">→</span></a>
+        </nav>
+
+        <div class="mobile-nav-meta">
+          <button type="button" class="header-api-pill" data-api-status-pill data-state="checking">
+            <span class="status-glyph" aria-hidden="true"></span>
+            <span class="api-pill-text">API Checking</span>
+          </button>
+          <button type="button" class="btn btn--brass" data-scroll-target="hide">Launch demo</button>
+          <button type="button" class="link-action" data-open-privacy>Privacy &amp; help</button>
+        </div>
+      </aside>
+
+      <!-- Persistent compact progress stepper (shown ONLY during active Hide/Recover workflow) -->
+      <div id="workflow-stepper-bar" class="workflow-stepper-bar" aria-label="Active workflow progress" hidden>
+        <div class="container stepper-bar-inner">
+          <span id="stepper-mode-label" class="stepper-bar-mode">Hide Workflow</span>
+          <ol id="stepper-bar-list" class="stepper-bar-list"></ol>
+        </div>
+      </div>
+
+      <main id="main-content">
+        <!-- ====================================================================
+         SECTION 01 — HOME / HERO
+         ==================================================================== -->
+        <section id="home" class="hero-section surface-dark" aria-labelledby="hero-heading">
+          <div class="container">
+            <div class="hero-grid">
+              <div class="hero-copy">
+                <p class="eyebrow">CV-P03-021 · Secure Image Steganography</p>
+
+                <h1 id="hero-heading" class="display-title hero-title">
+                  A message, hidden in <em>plain sight.</em>
+                </h1>
+
+                <p class="hero-supporting">
+                  Encrypt a message, embed it in an image, and recover it through a guided demo.
+                </p>
+
+                <p class="hero-qualifier">
+                  Educational research prototype · Processing performed by backend API (AES-256-GCM + OpenCV adaptive
+                  LSB)
+                </p>
+
+                <div class="hero-actions">
+                  <button type="button" class="btn btn--brass btn--lg" data-select-mode="hide">
+                    <span>Hide a message</span>
+                    <span aria-hidden="true">→</span>
+                  </button>
+                  <button type="button" class="btn btn--secondary btn--lg" data-select-mode="recover">
+                    <span>Recover a message</span>
+                    <span aria-hidden="true">↺</span>
+                  </button>
+                </div>
+
+                <div class="hero-secondary-row">
+                  <a class="link-action" href="#how-it-works">
+                    <span>See how it works</span>
+                    <span aria-hidden="true">↓</span>
+                  </a>
+
+                  <p class="hero-cue" aria-label="Conceptual workflow order">
+                    <span>Encrypt</span>
+                    <span class="hero-cue-arrow" aria-hidden="true">→</span>
+                    <span>Embed</span>
+                    <span class="hero-cue-arrow" aria-hidden="true">→</span>
+                    <span>Recover</span>
+                  </p>
+                </div>
+              </div>
+
+              <figure class="hero-visual-frame">
+                <div class="hero-plate" aria-hidden="true">
+                  <img class="hero-plate-img" src="./assets/images/hero-pixel-texture.svg" alt="" width="800"
+                    height="600" />
+                  <canvas id="hero-pixel-canvas" class="hero-plate-canvas"></canvas>
+                  <div class="hero-scanline"></div>
+                </div>
+                <figcaption class="hero-plate-caption">
+                  <span><strong>Abstract Pixel Study</strong> · Texture-weighted regions</span>
+                  <span>Illustration only — not a secrecy guarantee</span>
+                </figcaption>
+              </figure>
+            </div>
+
+            <dl class="hero-specs">
+              <div class="hero-spec-item">
+                <dt>Accepted Formats</dt>
+                <dd class="mono">PNG · BMP (lossless)</dd>
+              </div>
+              <div class="hero-spec-item">
+                <dt>Cipher Service</dt>
+                <dd class="mono">AES-256-GCM · scrypt</dd>
+              </div>
+              <div class="hero-spec-item">
+                <dt>Embedding Plan</dt>
+                <dd class="mono">OpenCV Adaptive LSB (1–3 bits)</dd>
+              </div>
+              <div class="hero-spec-item">
+                <dt>Quality Metrics</dt>
+                <dd class="mono">PSNR · SSIM · MSE · Capacity</dd>
+              </div>
+            </dl>
+          </div>
+        </section>
+
+      <!-- ====================================================================
+         SECTION 02 — HOW IT WORKS
+         ==================================================================== -->
+      <section id="how-it-works" class="band surface-ivory" aria-labelledby="how-heading">
+        <div class="container">
+          <div class="section-header-row reveal">
+            <div class="section-header">
+              <span class="section-index">Section 02 — Pipeline &amp; Plain-Language Guide</span>
+              <h2 id="how-heading" class="section-title">How encryption and embedding work together</h2>
+              <p class="lead">
+                Encryption protects readability; steganography conceals placement inside pixel bits.
+                Both are distinct steps executed by the backend service—never claimed as undetectable
+                or invulnerable.
+              </p>
+            </div>
+            <button type="button" class="btn btn--primary" data-select-mode="hide">
+              <span>Start a demo</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+
+          <div class="pipeline-grid reveal">
+            <details class="pipeline-step" open>
+              <summary class="pipeline-step-summary">
+                <div class="pipeline-step-top">
+                  <span class="pipeline-num">01</span>
+                  <span class="pipeline-toggle-glyph" aria-hidden="true"></span>
+                </div>
+                <h3 class="pipeline-step-title">Choose cover image &amp; message</h3>
+                <p class="pipeline-step-brief">Upload a lossless PNG or BMP cover image, enter your text, and supply a
+                  passphrase.</p>
+              </summary>
+              <div class="pipeline-step-detail">
+                The frontend checks file extension, size (up to 10 MB), and basic image dimensions as usability hints.
+                The backend remains authoritative for file decoding and capacity checks.
+              </div>
+            </details>
+
+            <details class="pipeline-step">
+              <summary class="pipeline-step-summary">
+                <div class="pipeline-step-top">
+                  <span class="pipeline-num">02</span>
+                  <span class="pipeline-toggle-glyph" aria-hidden="true"></span>
+                </div>
+                <h3 class="pipeline-step-title">AES-256-GCM encryption</h3>
+                <p class="pipeline-step-brief">The processing service derives a 256-bit key and encrypts your message
+                  before touching any pixel.</p>
+              </summary>
+              <div class="pipeline-step-detail">
+                <strong>Performed on the backend, not in the browser.</strong> Uses a random 16-byte salt,
+                12-byte nonce, authentication tag, and scrypt-derived key wrapped in a versioned binary frame.
+              </div>
+            </details>
+
+            <details class="pipeline-step">
+              <summary class="pipeline-step-summary">
+                <div class="pipeline-step-top">
+                  <span class="pipeline-num">03</span>
+                  <span class="pipeline-toggle-glyph" aria-hidden="true"></span>
+                </div>
+                <h3 class="pipeline-step-title">Adaptive pixel analysis</h3>
+                <p class="pipeline-step-brief">OpenCV evaluates texture and edge complexity to prioritize visually busy
+                  regions.</p>
+              </summary>
+              <div class="pipeline-step-detail">
+                A deterministic plan visits higher-complexity regions first and allocates 1, 2, or 3
+                least-significant bits (LSBs) based on local pixel complexity scores.
+              </div>
+            </details>
+
+            <details class="pipeline-step">
+              <summary class="pipeline-step-summary">
+                <div class="pipeline-step-top">
+                  <span class="pipeline-num">04</span>
+                  <span class="pipeline-toggle-glyph" aria-hidden="true"></span>
+                </div>
+                <h3 class="pipeline-step-title">Embed &amp; return PNG</h3>
+                <p class="pipeline-step-brief">The encrypted payload bits replace selected low-order bits and return as
+                  a lossless PNG.</p>
+              </summary>
+              <div class="pipeline-step-detail">
+                Alongside the stego image, the backend computes and returns verified image-quality metrics:
+                PSNR (dB), SSIM, MSE, file sizes, and estimated adaptive capacity.
+              </div>
+            </details>
+
+            <details class="pipeline-step">
+              <summary class="pipeline-step-summary">
+                <div class="pipeline-step-top">
+                  <span class="pipeline-num">05</span>
+                  <span class="pipeline-toggle-glyph" aria-hidden="true"></span>
+                </div>
+                <h3 class="pipeline-step-title">Verify &amp; recover later</h3>
+                <p class="pipeline-step-brief">Provide the unmodified PNG and matching password to extract,
+                  authenticate, and read the message.</p>
+              </summary>
+              <div class="pipeline-step-detail">
+                Recovery requires the exact matching algorithm and password. If a single encrypted bit is damaged
+                or the password is incorrect, AES-GCM authentication safely rejects recovery.
+              </div>
+            </details>
+          </div>
+
+          <!-- Reverse-flow view for extraction & decryption -->
+          <div class="reverse-flow-panel reveal" aria-labelledby="reverse-flow-heading">
+            <div class="cluster-between">
+              <div>
+                <p class="section-index">Reverse Flow · Extraction &amp; Decryption</p>
+                <h3 id="reverse-flow-heading" class="subsection-title"
+                  style="color: var(--ivory); margin-top: 0.25rem;">
+                  How recovery unwinds the payload
+                </h3>
+              </div>
+              <button type="button" class="btn btn--secondary btn--sm" data-select-mode="recover">Go to Recover</button>
+            </div>
+
+            <div class="reverse-flow-steps">
+              <div class="reverse-node">
+                <span>Step A · Read</span>
+                <strong>Adaptive LSB Extraction</strong>
+                <p>OpenCV recomputes the deterministic complexity map on the uploaded PNG/BMP and reads the framed
+                  payload bits.</p>
+              </div>
+              <span class="reverse-arrow" aria-hidden="true">→</span>
+              <div class="reverse-node">
+                <span>Step B · Authenticate</span>
+                <strong>AES-256-GCM Verification</strong>
+                <p>Using the supplied password, salt, nonce, and tag, the backend decrypts and verifies integrity
+                  against tampering.</p>
+              </div>
+              <span class="reverse-arrow" aria-hidden="true">→</span>
+              <div class="reverse-node">
+                <span>Step C · Reveal</span>
+                <strong>Masked On-Screen Output</strong>
+                <p>Recovered plaintext arrives in memory and stays masked behind an explicit “Reveal message” control
+                  until you choose to view it.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Plain-language LSB explanation & expandable recovery note -->
+          <div class="how-notes-grid reveal">
+            <div class="alert alert--info" role="note">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <line x1="12" y1="11" x2="12" y2="16" />
+                <circle cx="12" cy="8" r="0.75" fill="currentColor" />
+              </svg>
+              <div class="alert-content">
+                <span class="alert-title">What is “LSB” steganography?</span>
+                <p>
+                  Each pixel channel stores a numeric brightness value in binary. Least-Significant-Bit (LSB)
+                  embedding alters only the lowest-order bits—creating minimal numeric change—while the
+                  encrypted payload inside relies on server-side AES-256-GCM rather than obscurity alone.
+                </p>
+              </div>
+            </div>
+
+            <details class="disclosure">
+              <summary>What can affect recovery? (Read before sharing a stego image)</summary>
+              <div class="disclosure-body stack-sm">
+                <p>
+                  Embedded bits live inside exact pixel values. Any transformation that alters pixel math can prevent
+                  extraction or cause authentication to fail:
+                </p>
+                <ul class="dialog-list">
+                  <li><strong>Lossy format conversion</strong> — saving or converting PNG/BMP to JPEG or WebP discards
+                    subtle low-order bit precision.</li>
+                  <li><strong>Resizing or cropping</strong> — changes pixel coordinates and breaks the deterministic
+                    OpenCV complexity map.</li>
+                  <li><strong>Messaging app / platform recompression</strong> — many social platforms automatically
+                    resize or re-encode uploaded images.</li>
+                  <li><strong>Filters, editing, or screenshots</strong> — color grading, blurring, or screen capture
+                    replaces original pixel values.</li>
+                </ul>
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+         SECTION 03 — HIDE A MESSAGE (GUIDED WORKFLOW)
+         ==================================================================== -->
+      <section id="hide" class="band surface-stone" aria-labelledby="hide-heading">
+        <div class="container">
+          <div class="section-header-row reveal">
+            <div class="section-header">
+              <span class="section-index">Section 03 — Embed Workflow</span>
+              <h2 id="hide-heading" class="section-title">Hide a message</h2>
+              <p class="lead">
+                Select a lossless cover image, draft your message, review the non-secret summary, and
+                submit to the backend service for AES-256-GCM encryption and adaptive-LSB embedding.
+              </p>
+            </div>
+            <span id="hide-status-badge" class="status-badge" data-status="ready" aria-live="polite">
+              <span aria-hidden="true">○</span><span>Ready</span>
+            </span>
+          </div>
+
+          <!-- Inline guided stepper -->
+          <ol id="hide-inline-stepper" class="hide-stepper" aria-label="Hide workflow steps">
+            <li class="hide-step-card is-active" data-hide-step="1" aria-current="step">
+              <span class="hide-step-num" aria-hidden="true">1</span>
+              <span class="hide-step-label"><strong>Image</strong><span>Select PNG/BMP</span></span>
+            </li>
+            <li class="hide-step-card" data-hide-step="2">
+              <span class="hide-step-num" aria-hidden="true">2</span>
+              <span class="hide-step-label"><strong>Message</strong><span>Text &amp; password</span></span>
+            </li>
+            <li class="hide-step-card" data-hide-step="3">
+              <span class="hide-step-num" aria-hidden="true">3</span>
+              <span class="hide-step-label"><strong>Review</strong><span>Confirm summary</span></span>
+            </li>
+            <li class="hide-step-card" data-hide-step="4">
+              <span class="hide-step-num" aria-hidden="true">4</span>
+              <span class="hide-step-label"><strong>Processing</strong><span>Encrypt &amp; embed</span></span>
+            </li>
+          </ol>
+
+          <form id="hide-form" class="grid-task" novalidate>
+            <!-- Left column: Image selection & preview -->
+            <div class="card card--forest-top stack-md">
+              <div class="workflow-panel-header">
+                <div>
+                  <p class="card-kicker">Step 01 · Cover Image</p>
+                  <h3 class="card-title" style="margin-top:0.2rem;">Choose lossless PNG or BMP</h3>
+                </div>
+                <button type="button" class="link-action" data-open-privacy>Privacy &amp; limits</button>
+              </div>
+
+              <div id="hide-dropzone" class="dropzone" role="button" tabindex="0"
+                aria-describedby="hide-format-helper hide-file-error">
+                <input id="hide-file-input" type="file" accept=".png,.bmp,image/png,image/bmp" class="visually-hidden"
+                  aria-label="Choose a PNG or BMP cover image" />
+                <div class="dropzone-icon" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                    <path d="M12 16V4m0 0-4 4m4-4 4 4" />
+                    <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+                  </svg>
+                </div>
+                <p class="dropzone-title">Drop cover image here, or browse your device</p>
+                <p id="hide-format-helper" class="dropzone-hint">
+                  Accepted by backend: PNG or BMP · Max 10 MB · Minimum 8 × 8 pixels.
+                  Browser checks are usability hints only; the server performs authoritative validation.
+                </p>
+                <div class="dropzone-formats" aria-hidden="true">
+                  <span>.PNG</span>
+                  <span>.BMP</span>
+                  <span>MAX 10 MB</span>
+                </div>
+                <button id="hide-browse-btn" type="button" class="btn btn--secondary btn--sm">Browse image</button>
+              </div>
+
+              <!-- Selected image preview -->
+              <div id="hide-file-preview" class="file-preview" hidden>
+                <div class="file-preview-media">
+                  <img id="hide-preview-img" alt="Preview of selected cover image" />
+                </div>
+                <div class="file-preview-meta">
+                  <p id="hide-preview-name" class="file-preview-name"></p>
+                  <dl class="file-meta-grid">
+                    <div class="file-meta-item">
+                      <dt>Size</dt>
+                      <dd id="hide-preview-size">—</dd>
+                    </div>
+                    <div class="file-meta-item">
+                      <dt>Dimensions</dt>
+                      <dd id="hide-preview-dims">—</dd>
+                    </div>
+                    <div class="file-meta-item">
+                      <dt>Format</dt>
+                      <dd id="hide-preview-format">—</dd>
+                    </div>
+                  </dl>
+                </div>
+                <div class="file-preview-actions">
+                  <button id="hide-replace-btn" type="button" class="btn btn--secondary btn--sm">Replace image</button>
+                  <button id="hide-remove-btn" type="button" class="btn btn--danger btn--sm">Remove</button>
+                </div>
+              </div>
+
+              <p id="hide-file-error" class="field-error" role="alert" hidden></p>
+
+              <div class="alert alert--warning" role="note">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M12 3 2.5 20h19L12 3Z" />
+                  <line x1="12" y1="9" x2="12" y2="14" />
+                  <circle cx="12" cy="17" r="0.7" fill="currentColor" />
+                </svg>
+                <div class="alert-content">
+                  <span class="alert-title">Why JPEG is excluded</span>
+                  <p>
+                    This backend relies on pixel-preserving lossless output and explicitly accepts only PNG and BMP.
+                    Lossy JPEG compression modifies low-order bits and would corrupt embedded payloads.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right column: Message, credential, non-secret review & submit -->
+            <div class="card card--accent-top hide-form-stack">
+              <div>
+                <p class="card-kicker">Step 02 · Message &amp; Credential</p>
+                <h3 class="card-title" style="margin-top:0.2rem;">Enter content to encrypt</h3>
+              </div>
+
+              <div class="field">
+                <div class="field-label-row">
+                  <label class="field-label" for="hide-message">Secret message</label>
+                  <span id="hide-message-count" class="field-meta">0 chars · 0 UTF-8 bytes</span>
+                </div>
+                <textarea id="hide-message" class="field-textarea"
+                  placeholder="Write the message to encrypt and embed inside the cover image…"
+                  aria-describedby="hide-message-help hide-message-error" autocomplete="off"
+                  spellcheck="false"></textarea>
+                <p id="hide-message-help" class="field-help">
+                  UTF-8 text including Unicode and line breaks is supported. Exact adaptive embedding capacity is
+                  computed by the backend after OpenCV analyzes your image.
+                </p>
+                <p id="hide-message-error" class="field-error" role="alert" hidden></p>
+              </div>
+
+              <div class="field">
+                <div class="field-label-row">
+                  <label class="field-label" for="hide-password">Encryption password</label>
+                  <span class="field-meta">Min 8 characters</span>
+                </div>
+                <div class="password-control">
+                  <input id="hide-password" type="password" class="field-input"
+                    placeholder="Enter at least 8 characters" autocomplete="new-password"
+                    aria-describedby="hide-password-help hide-password-error" />
+                  <button id="hide-password-toggle" type="button" class="password-toggle" aria-pressed="false"
+                    aria-label="Show password">Show</button>
+                </div>
+                <p id="hide-password-help" class="field-help">
+                  Required by the backend for scrypt key derivation and AES-256-GCM encryption.
+                  Do not reuse an important personal password in a prototype demo.
+                </p>
+                <p id="hide-password-error" class="field-error" role="alert" hidden></p>
+              </div>
+
+              <!-- Non-secret Review Summary (Step 03) -->
+              <div class="review-summary" aria-labelledby="review-summary-title">
+                <div class="cluster-between">
+                  <h4 id="review-summary-title" class="card-kicker" style="color: var(--forest);">
+                    Step 03 · Pre-submit review summary
+                  </h4>
+                  <span class="field-meta">Message text omitted</span>
+                </div>
+                <dl class="review-summary-grid">
+                  <div class="review-item">
+                    <dt>Selected image</dt>
+                    <dd id="review-image-val">Not selected yet</dd>
+                  </div>
+                  <div class="review-item">
+                    <dt>Message length</dt>
+                    <dd id="review-length-val">Not entered yet</dd>
+                  </div>
+                  <div class="review-item">
+                    <dt>Credential</dt>
+                    <dd id="review-auth-val">Required (min 8 chars)</dd>
+                  </div>
+                  <div class="review-item">
+                    <dt>Operation status</dt>
+                    <dd id="review-status-val">Complete inputs above</dd>
+                  </div>
+                </dl>
+              </div>
+
+              <!-- Honest indeterminate processing banner -->
+              <div id="hide-processing-banner" class="processing-banner" role="status" aria-live="polite" hidden>
+                <div class="cluster-between">
+                  <strong>Uploading &amp; processing on backend…</strong>
+                  <span class="mono" style="font-size:0.72rem;">POST /api/hide</span>
+                </div>
+                <div class="progress-track" aria-hidden="true">
+                  <div class="progress-fill"></div>
+                </div>
+                <p style="font-size: var(--text-xs);">
+                  Running AES-256-GCM encryption, OpenCV texture analysis, and lossless PNG encoding.
+                  Duplicate submissions are paused until the server responds.
+                </p>
+              </div>
+
+              <!-- Error banner with preserved inputs -->
+              <div id="hide-error-banner" class="alert alert--error" role="alert" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <line x1="12" y1="8" x2="12" y2="13" />
+                  <circle cx="12" cy="16.2" r="0.7" fill="currentColor" />
+                </svg>
+                <div class="alert-content">
+                  <span class="alert-title">Could not complete embedding</span>
+                  <p id="hide-error-text"></p>
+                  <p id="hide-error-reqid" class="alert-request-id" hidden></p>
+                </div>
+              </div>
+
+              <div class="workflow-actions">
+                <button id="hide-reset-btn" type="button" class="btn btn--secondary">Clear form</button>
+                <button id="hide-submit-btn" type="submit" class="btn btn--primary btn--lg">
+                  <span>Encrypt &amp; embed</span>
+                  <span aria-hidden="true">→</span>
+                </button>
+              </div>
+
+              <div class="privacy-footnote">
+                <span>
+                  <strong>Verified backend behavior:</strong> Password and plaintext are never written to disk or
+                  browser storage.
+                  Generated stego PNGs are saved under <code>backend/uploads/</code>; metadata-only history is stored in
+                  SQLite.
+                </span>
+                <button type="button" class="link-action" data-open-privacy>Full details</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+         SECTION 04 — RECOVER A MESSAGE (SEPARATE MODE)
+         ==================================================================== -->
+      <section id="recover" class="band recover-section surface-dark" aria-labelledby="recover-heading">
+        <div class="container">
+          <div class="section-header-row reveal">
+            <div class="section-header">
+              <span class="section-index">Section 04 — Separate Recovery Mode</span>
+              <h2 id="recover-heading" class="section-title" style="color: var(--ivory);">Recover a message</h2>
+              <p class="lead">
+                A dedicated extraction workflow separate from Hide. Upload an unmodified stego PNG/BMP and
+                enter the matching password to extract and authenticate the hidden payload.
+              </p>
+            </div>
+            <span id="recover-status-badge" class="status-badge" data-status="ready" aria-live="polite">
+              <span aria-hidden="true">○</span><span>Ready</span>
+            </span>
+          </div>
+
+          <div class="grid-task">
+            <!-- Left: Dedicated recovery form -->
+            <form id="recover-form" class="card card--dark card--accent-top recover-card-stack" novalidate>
+              <div class="workflow-panel-header">
+                <div>
+                  <p class="card-kicker">Extraction &amp; Decryption Input</p>
+                  <h3 class="card-title" style="color: var(--ivory); margin-top:0.2rem;">Upload stego image &amp;
+                    password</h3>
+                </div>
+                <button type="button" class="link-action" data-open-privacy>Privacy &amp; help</button>
+              </div>
+
+              <div id="recover-dropzone" class="dropzone" role="button" tabindex="0"
+                aria-describedby="recover-format-helper recover-file-error">
+                <input id="recover-file-input" type="file" accept=".png,.bmp,image/png,image/bmp"
+                  class="visually-hidden" aria-label="Choose a stego PNG or BMP image" />
+                <div class="dropzone-icon" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                    <path d="M12 8v12m0 0 4-4m-4 4-4-4" />
+                    <path d="M4 8V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v3" />
+                  </svg>
+                </div>
+                <p class="dropzone-title">Drop stego image here, or browse your device</p>
+                <p id="recover-format-helper" class="dropzone-hint">
+                  PNG or BMP only · Max 10 MB · Must remain unmodified since embedding.
+                </p>
+                <div class="dropzone-formats" aria-hidden="true">
+                  <span>.PNG</span>
+                  <span>.BMP</span>
+                  <span>UNMODIFIED</span>
+                </div>
+                <button id="recover-browse-btn" type="button" class="btn btn--secondary btn--sm">Browse stego
+                  image</button>
+              </div>
+
+              <div id="recover-file-preview" class="file-preview" hidden>
+                <div class="file-preview-media">
+                  <img id="recover-preview-img" alt="Preview of selected stego image" />
+                </div>
+                <div class="file-preview-meta">
+                  <p id="recover-preview-name" class="file-preview-name"></p>
+                  <dl class="file-meta-grid">
+                    <div class="file-meta-item">
+                      <dt>Size</dt>
+                      <dd id="recover-preview-size">—</dd>
+                    </div>
+                    <div class="file-meta-item">
+                      <dt>Dimensions</dt>
+                      <dd id="recover-preview-dims">—</dd>
+                    </div>
+                    <div class="file-meta-item">
+                      <dt>Format</dt>
+                      <dd id="recover-preview-format">—</dd>
+                    </div>
+                  </dl>
+                </div>
+                <div class="file-preview-actions">
+                  <button id="recover-replace-btn" type="button" class="btn btn--secondary btn--sm">Replace
+                    image</button>
+                  <button id="recover-remove-btn" type="button" class="btn btn--danger btn--sm"
+                    style="color:var(--error-on-dark); border-color:rgba(242,154,149,0.4);">Remove</button>
+                </div>
+              </div>
+
+              <p id="recover-file-error" class="field-error" role="alert" hidden></p>
+
+              <div class="field">
+                <div class="field-label-row">
+                  <label class="field-label" for="recover-password">Decryption password</label>
+                  <span class="field-meta">Min 8 characters</span>
+                </div>
+                <div class="password-control">
+                  <input id="recover-password" type="password" class="field-input"
+                    placeholder="Enter the password used when hiding" autocomplete="current-password"
+                    aria-describedby="recover-password-help recover-password-error" />
+                  <button id="recover-password-toggle" type="button" class="password-toggle" aria-pressed="false"
+                    aria-label="Show password">Show</button>
+                </div>
+                <p id="recover-password-help" class="field-help">
+                  Recovery succeeds only with the matching adaptive-LSB plan and exact password.
+                </p>
+                <p id="recover-password-error" class="field-error" role="alert" hidden></p>
+              </div>
+
+              <!-- Inline confirmation before potentially displaying sensitive content -->
+              <div class="stack-xs">
+                <label class="check-row" for="recover-confirm-reveal">
+                  <input id="recover-confirm-reveal" type="checkbox" aria-describedby="recover-confirm-error" />
+                  <span>
+                    I understand this operation may recover sensitive text. Keep it masked first, then let me explicitly
+                    reveal it on this screen.
+                  </span>
+                </label>
+                <p id="recover-confirm-error" class="field-error" role="alert" hidden></p>
+              </div>
+
+              <div id="recover-processing-banner" class="recover-processing-banner" role="status" aria-live="polite"
+                hidden>
+                <div class="cluster-between">
+                  <strong>Extracting &amp; authenticating payload…</strong>
+                  <span class="mono" style="font-size:0.72rem; color:var(--brass-bright);">POST /api/extract</span>
+                </div>
+                <div class="progress-track" aria-hidden="true" style="background: rgba(244,240,230,0.12);">
+                  <div class="progress-fill"></div>
+                </div>
+              </div>
+
+              <div id="recover-error-banner" class="alert alert--error" role="alert" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <line x1="12" y1="8" x2="12" y2="13" />
+                  <circle cx="12" cy="16.2" r="0.7" fill="currentColor" />
+                </svg>
+                <div class="alert-content">
+                  <span class="alert-title">Extraction or decryption failed</span>
+                  <p id="recover-error-text"></p>
+                  <p id="recover-error-reqid" class="alert-request-id" hidden></p>
+                </div>
+              </div>
+
+              <div class="recover-actions">
+                <button id="recover-reset-btn" type="button" class="btn btn--secondary">Clear form</button>
+                <button id="recover-submit-btn" type="submit" class="btn btn--brass btn--lg">
+                  <span>Extract &amp; decrypt</span>
+                  <span aria-hidden="true">→</span>
+                </button>
+              </div>
+            </form>
+
+            <!-- Right: Recovery integrity checklist & honest warning -->
+            <div class="stack-md">
+              <div class="alert alert--warning" role="note">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M12 3 2.5 20h19L12 3Z" />
+                  <line x1="12" y1="9" x2="12" y2="14" />
+                  <circle cx="12" cy="17" r="0.7" fill="currentColor" />
+                </svg>
+                <div class="alert-content">
+                  <span class="alert-title">Pixel integrity required</span>
+                  <p>
+                    Edits, resizing, screenshots, filters, and lossy recompression (such as JPEG export or chat app
+                    compression)
+                    can alter low-order bits and prevent extraction.
+                  </p>
+                </div>
+              </div>
+
+              <div class="card card--dark recover-guidance-list">
+                <div class="recover-rule-item">
+                  <span class="recover-rule-num">01</span>
+                  <div>
+                    <h3>Exact matching algorithm</h3>
+                    <p>Only PNG/BMP outputs generated by this SecurePixel adaptive-LSB pipeline contain the expected
+                      versioned header and bit order.</p>
+                  </div>
+                </div>
+                <div class="recover-rule-item">
+                  <span class="recover-rule-num">02</span>
+                  <div>
+                    <h3>Authenticated decryption</h3>
+                    <p>AES-256-GCM verifies the authentication tag before returning plaintext. Wrong passwords return a
+                      safe authentication error without partial output.</p>
+                  </div>
+                </div>
+                <div class="recover-rule-item">
+                  <span class="recover-rule-num">03</span>
+                  <div>
+                    <h3>Zero persistent plaintext</h3>
+                    <p>Recovered text is never placed in URLs, browser history, analytics, or localStorage. Use “Clear
+                      result” after viewing to wipe it from the session.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+         SECTION 05 — RESULTS & QUALITY
+         ==================================================================== -->
+      <section id="results" class="band surface-ivory" aria-labelledby="results-heading">
+        <div class="container">
+          <div class="section-header-row reveal">
+            <div class="section-header">
+              <span class="section-index">Section 05 — Verified Server Output</span>
+              <h2 id="results-heading" class="section-title">Results &amp; quality</h2>
+              <p class="lead">
+                Inspect visual fidelity, download lossless outputs, or explicitly reveal recovered messages.
+                Only verified values returned by the backend are displayed—no fabricated example metrics.
+              </p>
+            </div>
+            <span id="results-status-badge" class="status-badge" data-status="ready" aria-live="polite">
+              <span aria-hidden="true">○</span><span>Awaiting result</span>
+            </span>
+          </div>
+
+          <!-- Empty state (no fake numbers ever shown!) -->
+          <div id="results-empty" class="results-empty">
+            <div class="results-empty-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <path d="M3 15l5-5 4 4 3-3 6 6" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+              </svg>
+            </div>
+            <h3 class="subsection-title">No server result yet</h3>
+            <p class="prose" style="text-align:center;">
+              Complete either the Hide or Recover workflow above. Quality metrics such as PSNR, SSIM, MSE,
+              and estimated capacity appear here only after the backend returns them.
+            </p>
+            <div class="cluster">
+              <button id="results-empty-hide-btn" type="button" class="btn btn--primary">Go to Hide</button>
+              <button id="results-empty-recover-btn" type="button" class="btn btn--secondary">Go to Recover</button>
+            </div>
+          </div>
+
+          <!-- HIDE SUCCESS OUTCOME -->
+          <div id="results-hide-outcome" class="results-outcome-stack" hidden>
+            <div class="results-summary-bar">
+              <div class="results-summary-meta">
+                <span class="card-kicker" style="color:var(--success);">Hide Operation Complete</span>
+                <h3 id="result-stego-filename" class="mono">securepixel_output.png</h3>
+                <p id="result-hide-timestamp">Completed</p>
+              </div>
+              <div class="cluster">
+                <button id="result-download-btn" type="button" class="btn btn--primary">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path d="M12 4v12m0 0 4-4m-4 4-4-4" />
+                    <path d="M4 19h16" />
+                  </svg>
+                  <span>Download stego image</span>
+                </button>
+                <button id="result-try-recover-btn" type="button" class="btn btn--secondary">Test in Recover</button>
+                <button id="result-hide-clear-btn" type="button" class="btn btn--danger btn--sm">Clear result</button>
+              </div>
+            </div>
+
+            <p id="result-download-feedback" class="field-help" aria-live="polite"></p>
+
+            <!-- Original vs Stego Comparison Control -->
+            <div class="card stack-md">
+              <div class="comparison-controls">
+                <div>
+                  <p class="card-kicker">Visual Fidelity Comparison</p>
+                  <h3 class="card-title" style="margin-top:0.2rem;">Original cover vs. generated stego PNG</h3>
+                </div>
+
+                <div class="view-mode-switch" role="group" aria-label="Comparison display mode">
+                  <button id="compare-mode-slider" type="button" class="view-mode-btn" aria-pressed="true">
+                    Drag / Keyboard Slider
+                  </button>
+                  <button id="compare-mode-side" type="button" class="view-mode-btn" aria-pressed="false">
+                    Side-by-side
+                  </button>
+                </div>
+              </div>
+
+              <!-- Interactive drag/touch/keyboard slider view -->
+              <div id="compare-slider-view">
+                <div id="compare-slider-stage" class="compare-slider-stage">
+                  <img id="compare-stego-img" class="compare-img"
+                    alt="Generated stego image containing encrypted payload" />
+                  <div id="compare-overlay" class="compare-overlay">
+                    <img id="compare-orig-img" class="compare-img" alt="Original uploaded cover image" />
+                  </div>
+                  <div id="compare-divider" class="compare-divider" aria-hidden="true"></div>
+                  <div id="compare-handle" class="compare-handle" aria-hidden="true">⇄</div>
+                  <span class="compare-badge compare-badge--left">Original</span>
+                  <span class="compare-badge compare-badge--right">Stego PNG</span>
+                </div>
+
+                <div class="compare-range-row">
+                  <label class="field-meta" for="compare-range-input">Split position</label>
+                  <input id="compare-range-input" class="compare-range" type="range" min="0" max="100" value="50"
+                    aria-label="Adjust split between original cover image and stego PNG" />
+                  <span id="compare-percent-label" class="field-meta">50%</span>
+                </div>
+              </div>
+
+              <!-- Accessible Side-by-side fallback view -->
+              <div id="compare-side-view" class="compare-side-by-side" hidden>
+                <figure class="compare-figure">
+                  <div class="compare-figure-frame">
+                    <img id="side-orig-img" alt="Original uploaded cover image" />
+                  </div>
+                  <figcaption><span>Original Cover</span><span>Before embedding</span></figcaption>
+                </figure>
+                <figure class="compare-figure">
+                  <div class="compare-figure-frame">
+                    <img id="side-stego-img" alt="Generated stego PNG image" />
+                  </div>
+                  <figcaption><span>Stego Output (PNG)</span><span>Lossless output</span></figcaption>
+                </figure>
+              </div>
+            </div>
+
+            <!-- Server-returned Metrics Cards ONLY -->
+            <div class="stack-sm">
+              <div class="cluster-between">
+                <h3 class="subsection-title">Verified quality metrics</h3>
+                <span class="field-meta">Reported directly by backend /api/hide</span>
+              </div>
+              <div id="results-metrics-grid" class="metrics-grid"></div>
+            </div>
+          </div>
+
+          <!-- RECOVER SUCCESS OUTCOME -->
+          <div id="results-recover-outcome" class="results-outcome-stack" hidden>
+            <div class="results-summary-bar">
+              <div class="results-summary-meta">
+                <span class="card-kicker" style="color:var(--success);">AES-256-GCM Authentication Passed</span>
+                <h3>Message recovered in current session</h3>
+                <p id="result-recover-timestamp">Authenticated</p>
+              </div>
+              <div class="cluster">
+                <button id="result-recover-again-btn" type="button" class="btn btn--secondary">Recover another</button>
+                <button id="clear-recover-result-btn" type="button" class="btn btn--danger">Clear result</button>
+              </div>
+            </div>
+
+            <div class="recovered-vault">
+              <div class="cluster-between">
+                <div>
+                  <p class="card-kicker">Recovered Plaintext</p>
+                  <h3 class="card-title" style="margin-top:0.2rem;">Protected behind explicit reveal</h3>
+                </div>
+                <span class="field-meta">Never stored in URL or browser storage</span>
+              </div>
+
+              <!-- Masked state (default!) -->
+              <div id="recovered-masked-box" class="recovered-mask-box">
+                <p class="recovered-mask-dots" aria-hidden="true">•••• •••••• •••••</p>
+                <p style="font-size: var(--text-sm); color: var(--text-on-dark-muted); max-width: 52ch;">
+                  The decrypted payload is held only in temporary memory and hidden until you choose to display it.
+                  Copy becomes available only after reveal.
+                </p>
+                <button id="reveal-message-btn" type="button" class="btn btn--brass">
+                  Reveal message
+                </button>
+              </div>
+
+              <!-- Revealed state -->
+              <div id="recovered-revealed-box" class="stack-md" hidden>
+                <div id="recovered-plaintext-content" class="recovered-plaintext" role="region"
+                  aria-label="Recovered decrypted message" tabindex="0"></div>
+                <div class="cluster-between">
+                  <div class="cluster">
+                    <button id="copy-message-btn" type="button" class="btn btn--primary btn--sm" disabled>
+                      Copy message
+                    </button>
+                    <button id="remask-message-btn" type="button" class="btn btn--secondary btn--sm">
+                      Mask again
+                    </button>
+                    <span id="copy-feedback" class="field-help" aria-live="polite"></span>
+                  </div>
+                  <span class="field-meta">Clicking “Clear result” wipes this text from memory &amp; screen.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Collapsible Metadata-Only Operational History (GET /api/history) -->
+          <details id="history-disclosure" class="disclosure history-disclosure">
+            <summary>Recent operational metadata history (from backend SQLite — no messages or passwords)</summary>
+            <div class="disclosure-body stack-md">
+              <div class="cluster-between">
+                <p style="font-size: var(--text-xs);">
+                  Displays only non-secret operational records returned by <code>GET /api/history</code>
+                  (operation type, filename, dimensions, message byte length, cipher label, timestamp).
+                </p>
+                <button id="history-refresh-btn" type="button" class="btn btn--secondary btn--sm">Refresh</button>
+              </div>
+
+              <p id="history-empty-note" class="field-help">Expand to fetch operational metadata from the backend.</p>
+
+              <div id="history-table-wrap" class="history-table-wrap" hidden>
+                <table class="history-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Operation</th>
+                      <th scope="col">File</th>
+                      <th scope="col">Dimensions</th>
+                      <th scope="col">Msg Bytes</th>
+                      <th scope="col">Cipher</th>
+                      <th scope="col">Timestamp</th>
+                    </tr>
+                  </thead>
+                  <tbody id="history-table-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+         SECTION 06 — CONTACT / PROJECT INFO
+         ==================================================================== -->
+      <section id="project" class="band surface-stone" aria-labelledby="project-heading">
+        <div class="container">
+          <div class="section-header reveal">
+            <span class="section-index">Section 06 — Prototype Context &amp; Safety Boundary</span>
+            <h2 id="project-heading" class="section-title">Project info &amp; contact</h2>
+            <p class="lead">
+              SecurePixel is a national-level hackathon prototype developed under the Code Variant
+              challenge brief (CV-P03-021) to demonstrate honest, transparent image steganography workflows.
+            </p>
+          </div>
+
+          <div class="contact-grid reveal">
+            <article class="card card--forest-top stack-md">
+              <p class="card-kicker">Prototype Summary</p>
+              <dl class="project-meta-list">
+                <div class="project-meta-row">
+                  <dt>Challenge ID</dt>
+                  <dd class="mono">CV-P03-021</dd>
+                </div>
+                <div class="project-meta-row">
+                  <dt>Project / Team</dt>
+                  <dd>SecurePixel · Team CyberDodge</dd>
+                </div>
+                <div class="project-meta-row">
+                  <dt>Prototype Version</dt>
+                  <dd class="mono">1.0.0</dd>
+                </div>
+                <div class="project-meta-row">
+                  <dt>Architecture</dt>
+                  <dd>Vanilla HTML/CSS/JS + FastAPI + OpenCV + AES-256-GCM</dd>
+                </div>
+                <div class="project-meta-row">
+                  <dt>Team Contact</dt>
+                  <dd><span class="placeholder-chip">[Supply team email]</span></dd>
+                </div>
+                <div class="project-meta-row">
+                  <dt>Repository / Docs</dt>
+                  <dd><span class="placeholder-chip">[Supply public repo URL]</span></dd>
+                </div>
+              </dl>
+              <p class="field-help">
+                Unconfirmed team contact emails and external links are intentionally left as placeholders
+                until supplied by the project owner.
+              </p>
+            </article>
+
+            <article class="card card--accent-top stack-md">
+              <p class="card-kicker">Educational Use &amp; Limitations</p>
+              <p class="prose">
+                Basic adaptive-LSB steganography is intended strictly for educational, research, and
+                hackathon demonstration purposes. It does not guarantee resistance against advanced
+                steganalysis, statistical detection, resizing, filtering, screenshots, or lossy compression.
+              </p>
+              <ul class="dialog-list" style="font-size: var(--text-sm); color: var(--text-on-light-muted);">
+                <li>Always retain the original cover image separately.</li>
+                <li>Do not rely on this prototype for high-risk or legally sensitive communications.</li>
+                <li>Frontend checks improve usability only; security, cryptography, and storage policy belong to the
+                  backend.</li>
+              </ul>
+              <div>
+                <button type="button" class="link-action" data-open-privacy>Review privacy &amp; retention
+                  summary</button>
+              </div>
+            </article>
+          </div>
+
+          <div class="contact-cta-strip reveal">
+            <div>
+              <h3>Ready to walk through the demo?</h3>
+              <p>Jump straight into the guided Hide workflow or inspect recovery behavior with an existing stego PNG.
+              </p>
+            </div>
+            <div class="cluster">
+              <button type="button" class="btn btn--brass btn--lg" data-select-mode="hide">Try the demo</button>
+              <a href="#home" class="btn btn--secondary btn--lg">Back to top ↑</a>
+            </div>
+          </div>
+        </div>
+      </section>
+  </main>
+
+  <!-- ======================================================================
+       GLOBAL FOOTER
+       ====================================================================== -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="stack-sm">
+          <div class="brand-link">
+            <img class="brand-mark" src="./assets/icons/brand-mark.svg" alt="" width="30" height="30" />
+            <span class="brand-wordmark">
+              <span class="brand-name">SecurePixel</span>
+              <span class="brand-tag">CV-P03-021</span>
+            </span>
+          </div>
+          <p style="font-size: var(--text-sm); max-width: 44ch;">
+            Educational prototype interface for AES-256-GCM encryption and OpenCV adaptive-LSB
+            image steganography. Built for clarity, honesty, and accessibility.
+          </p>
+        </div>
+
+        <div>
+          <h3 class="footer-heading">Sections</h3>
+          <ul class="footer-links">
+            <li><a href="#home">Home</a></li>
+            <li><a href="#how-it-works">How it works</a></li>
+            <li><a href="#hide">Hide a message</a></li>
+            <li><a href="#recover">Recover a message</a></li>
+            <li><a href="#results">Results &amp; quality</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="footer-heading">Project &amp; Privacy</h3>
+          <ul class="footer-links">
+            <li><a href="#project">Project info</a></li>
+            <li><button type="button" data-open-privacy>Privacy &amp; retention</button></li>
+            <li><button type="button" data-open-privacy>Format &amp; capacity help</button></li>
+            <li><a href="#home">Return to top ↑</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>Team CyberDodge · Code Variant Hackathon Prototype · CV-P03-021</span>
+        <span class="mono">Frontend only · Backend owns crypto &amp; image processing</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ======================================================================
+       PRIVACY & HELP ACCESSIBLE DIALOG
+       ====================================================================== -->
+  <dialog id="privacy-dialog" class="app-dialog" aria-labelledby="privacy-dialog-title">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <div>
+          <p class="card-kicker">Verified Backend Behavior</p>
+          <h2 id="privacy-dialog-title" class="dialog-title">Privacy, Retention &amp; Help</h2>
+        </div>
+        <button type="button" class="dialog-close" data-close-dialog aria-label="Close privacy dialog">×</button>
+      </div>
+      <div class="dialog-body">
+        <p>Statements below reflect the actual SecurePixel FastAPI backend implementation:</p>
+        <ul class="dialog-list">
+          <li><strong>Processing location:</strong> All encryption, decryption, OpenCV analysis, and LSB embedding run
+            on the backend server—not locally in browser JS.</li>
+          <li><strong>Passwords &amp; plaintext:</strong> Never written to disk, SQLite, URLs, browser storage, or
+            console logs.</li>
+          <li><strong>Generated stego PNGs:</strong> Stored on the server under <code>backend/uploads/</code> so they
+            can be downloaded via <code>/downloads/{filename}</code>.</li>
+          <li><strong>Operational metadata:</strong> SQLite records only operation type, filenames, dimensions, message
+            byte size, cipher name, and timestamp.</li>
+          <li><strong>Supported files:</strong> Lossless PNG and BMP only, up to 10 MB, minimum 8 × 8 pixels.</li>
+        </ul>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn btn--primary" data-close-dialog>Understood</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ======================================================================
+       CONFIRM RESET ACCESSIBLE DIALOG
+       ====================================================================== -->
+  <dialog id="confirm-dialog" class="app-dialog" aria-labelledby="confirm-dialog-title">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <h2 id="confirm-dialog-title" class="dialog-title">Confirm action</h2>
+      </div>
+      <div class="dialog-body">
+        <p id="confirm-dialog-body"></p>
+      </div>
+      <div class="dialog-footer">
+        <button id="confirm-dialog-cancel" type="button" class="btn btn--secondary">Cancel</button>
+        <button id="confirm-dialog-accept" type="button" class="btn btn--danger">Confirm reset</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Accessible toast notification region -->
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="./js/bundle.js" defer></script>
 </body>
+
 </html>

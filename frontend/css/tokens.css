@@ -1,0 +1,163 @@
+/* ==========================================================================
+   SecurePixel — Design Tokens (Cinematic Instrument Edition)
+   Controlled palette: near-black ink, warm ivory, forest green, antique brass.
+   Refined specular highlights, deep optical layering & tactile liquid-glass
+   accents reserved for precision instrument surfaces.
+   ========================================================================== */
+
+:root {
+  /* ---- Core brand surfaces ---- */
+  --ink: #0d0f0c;
+  --ink-deep: #090b08;
+  --ink-elevated: #141813;
+  --ink-soft: #1b2119;
+  --ink-border: rgba(244, 240, 230, 0.11);
+  --ink-border-strong: rgba(244, 240, 230, 0.22);
+  --ink-border-specular: rgba(244, 240, 230, 0.3);
+
+  --ivory: #f4f0e6;
+  --ivory-soft: #ece6d8;
+  --ivory-deep: #dfd7c5;
+  --ivory-card: #fcf9f3;
+  --ivory-border: rgba(16, 18, 15, 0.1);
+  --ivory-border-strong: rgba(16, 18, 15, 0.2);
+
+  /* ---- Accents ---- */
+  --forest: #173a24;
+  --forest-hover: #1f4f31;
+  --forest-deep: #0d2416;
+  --forest-bright: #2a633f;
+  --forest-tint: rgba(23, 58, 36, 0.065);
+  --forest-tint-strong: rgba(23, 58, 36, 0.125);
+  --forest-glow: rgba(31, 79, 49, 0.32);
+
+  /* Antique brass strictly for highlights, precision lines, indices & reticles */
+  --brass: #c7a542;
+  --brass-bright: #e0c36c;
+  --brass-pale: #efe0ae;
+  --brass-muted: #93751f;
+  --brass-tint: rgba(199, 165, 66, 0.12);
+  --brass-tint-strong: rgba(199, 165, 66, 0.22);
+  --brass-border: rgba(199, 165, 66, 0.42);
+  --brass-glow: rgba(199, 165, 66, 0.18);
+
+  /* ---- Optical Glass / Machined Surface Tokens ---- */
+  --glass-dark-bg: linear-gradient(155deg, rgba(28, 34, 27, 0.78) 0%, rgba(16, 20, 15, 0.9) 100%);
+  --glass-dark-border: rgba(244, 240, 230, 0.15);
+  --glass-dark-specular: inset 0 1px 0 rgba(244, 240, 230, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.38);
+
+  --glass-light-bg: linear-gradient(160deg, rgba(255, 253, 248, 0.95) 0%, rgba(248, 244, 235, 0.88) 100%);
+  --glass-light-border: rgba(16, 18, 15, 0.12);
+  --glass-light-specular: inset 0 1px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(16, 18, 15, 0.04);
+
+  /* ---- Text tokens (WCAG 2.2 AA checked) ---- */
+  --text-on-dark: #f7f3ea;
+  --text-on-dark-muted: #c8c2b3;
+  --text-on-dark-subtle: #9e9889;
+
+  --text-on-light: #111410;
+  --text-on-light-muted: #42463f;
+  --text-on-light-subtle: #62665d;
+
+  /* ---- Semantic statuses (always paired with text + icon) ---- */
+  --success: #185834;
+  --success-bg: #e5f2ea;
+  --success-border: rgba(24, 88, 52, 0.32);
+  --success-on-dark: #84d8a6;
+
+  --warning: #7c4f08;
+  --warning-bg: #fcf2df;
+  --warning-border: rgba(124, 79, 8, 0.3);
+  --warning-on-dark: #efca77;
+
+  --error: #8c231f;
+  --error-bg: #f9eae9;
+  --error-border: rgba(140, 35, 31, 0.3);
+  --error-on-dark: #f5a09b;
+
+  --info: #1b3f57;
+  --info-bg: #e8f0f5;
+  --info-border: rgba(27, 63, 87, 0.28);
+
+  /* ---- Typography ---- */
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "Manrope", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+
+  /* Explicit weight hierarchy: Bold headings → Medium subtitles → Normal body */
+  --weight-heading: 700;
+  --weight-subtitle: 500;
+  --weight-card-title: 600;
+  --weight-body: 400;
+  --weight-label: 600;
+
+  --text-xs: 0.75rem;      /* 12px */
+  --text-sm: 0.875rem;     /* 14px */
+  --text-base: 1rem;       /* 16px */
+  --text-lg: 1.125rem;     /* 18px */
+  --text-xl: 1.375rem;     /* 22px */
+  --text-2xl: clamp(1.85rem, 3.1vw, 2.55rem);
+  --text-3xl: clamp(2.35rem, 4.7vw, 3.7rem);
+  --text-hero: clamp(3.05rem, 6.6vw, 5.7rem);
+
+  --leading-tight: 0.98;
+  --leading-snug: 1.16;
+  --leading-normal: 1.58;
+  --leading-relaxed: 1.72;
+
+  /* ---- Spacing scale ---- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6.5rem;
+
+  /* ---- Layout ---- */
+  --container-max: 1280px;
+  --container-narrow: 920px;
+  --container-pad: clamp(1rem, 3.4vw, 2.75rem);
+  --header-height: 88px;
+  --stepper-bar-height: 54px;
+
+  /* ---- Radii ---- */
+  --radius-xs: 3px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* ---- Cinematic elevation shadows ---- */
+  --shadow-xs: 0 1px 2px rgba(13, 15, 12, 0.05), 0 0 0 1px rgba(13, 15, 12, 0.03);
+  --shadow-sm: 0 10px 28px -10px rgba(13, 15, 12, 0.12), 0 2px 6px rgba(13, 15, 12, 0.04);
+  --shadow-md: 0 22px 54px -18px rgba(13, 15, 12, 0.18), 0 6px 16px -6px rgba(13, 15, 12, 0.06);
+  --shadow-lg: 0 34px 80px -24px rgba(13, 15, 12, 0.24), 0 10px 26px -12px rgba(13, 15, 12, 0.08);
+  --shadow-dark: 0 36px 90px -18px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(244, 240, 230, 0.08) inset;
+  --shadow-brass: 0 12px 32px -12px rgba(199, 165, 66, 0.35);
+
+  /* ---- Focus ring ---- */
+  --focus-ring-light: 0 0 0 3px rgba(23, 58, 36, 0.2), 0 0 0 1.5px var(--forest);
+  --focus-ring-dark: 0 0 0 3px rgba(224, 195, 108, 0.28), 0 0 0 1.5px var(--brass-bright);
+
+  /* ---- Motion ---- */
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 160ms;
+  --dur-base: 280ms;
+  --dur-slow: 560ms;
+
+  /* ---- Z-index layers ---- */
+  --z-base: 1;
+  --z-header: 40;
+  --z-stepper: 35;
+  --z-drawer: 60;
+  --z-dialog: 80;
+  --z-toast: 90;
+  --z-grain: 5;
+}

@@ -1,0 +1,193 @@
+/* ==========================================================================
+   Section 05 — Results & Quality (Museum Display Stage & Plaintext Vault)
+   ========================================================================== */
+
+.results-empty {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: var(--space-4);
+  padding: clamp(3rem, 7vw, 4.75rem) var(--space-6);
+  border: 1.5px dashed rgba(23, 58, 36, 0.26);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 50% 25%, rgba(255, 255, 255, 0.96), rgba(244, 240, 230, 0.85) 75%),
+    linear-gradient(to right, rgba(23, 58, 36, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(23, 58, 36, 0.025) 1px, transparent 1px);
+  background-size: 100% 100%, 32px 32px, 32px 32px;
+  box-shadow: var(--glass-light-specular), var(--shadow-xs);
+}
+
+.results-empty-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-md);
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(199, 165, 66, 0.45);
+  background: linear-gradient(155deg, #fffdfa, var(--ivory-soft));
+  color: var(--forest);
+  box-shadow: var(--shadow-sm);
+}
+
+.results-outcome-stack {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.results-summary-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 1.45rem 1.7rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--ivory-border-strong);
+  border-left: 4px solid var(--forest);
+  background: var(--glass-light-bg);
+  box-shadow: var(--glass-light-specular), var(--shadow-sm);
+}
+
+.results-summary-bar[data-outcome="error"] {
+  border-left-color: var(--error);
+}
+
+.results-summary-meta {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.results-summary-meta h3 {
+  font-family: var(--font-display);
+  font-size: 1.85rem;
+  font-weight: 700;
+  line-height: 1.12;
+}
+
+.results-summary-meta p {
+  font-size: var(--text-sm);
+  color: var(--text-on-light-muted);
+}
+
+/* Masked / revealed recovered message vault */
+.recovered-vault {
+  display: grid;
+  gap: var(--space-5);
+  padding: clamp(1.55rem, 3vw, 2.25rem);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--ivory-border-strong);
+  border-top: 2px solid var(--brass);
+  background: var(--glass-light-bg);
+  box-shadow: var(--glass-light-specular), var(--shadow-md);
+}
+
+.recovered-mask-box {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+  padding: clamp(1.65rem, 3.2vw, 2.35rem);
+  border-radius: var(--radius-md);
+  background:
+    radial-gradient(ellipse 60% 70% at 88% 20%, rgba(31, 79, 49, 0.36), transparent 60%),
+    linear-gradient(155deg, rgba(19, 23, 18, 0.96), rgba(9, 11, 8, 0.98));
+  color: var(--text-on-dark);
+  border: 1px solid var(--brass-border);
+  box-shadow: var(--shadow-dark);
+}
+
+.recovered-mask-dots {
+  font-family: var(--font-mono);
+  font-size: 1.35rem;
+  letter-spacing: 0.32em;
+  color: var(--brass-bright);
+  user-select: none;
+  text-shadow: 0 0 18px rgba(199, 165, 66, 0.45);
+}
+
+.recovered-plaintext {
+  width: 100%;
+  padding: 1.5rem 1.65rem;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(23, 58, 36, 0.55);
+  border-left: 4px solid var(--forest);
+  background: linear-gradient(180deg, #ffffff 0%, #faf6ee 100%);
+  color: var(--text-on-light);
+  font-family: var(--font-sans);
+  font-size: 1.02rem;
+  font-weight: 400;
+  line-height: var(--leading-relaxed);
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+  box-shadow: inset 0 2px 6px rgba(13, 15, 12, 0.04), var(--shadow-xs);
+}
+
+/* Operational metadata history (progressive disclosure) */
+.history-disclosure {
+  margin-top: var(--space-8);
+}
+
+.history-table-wrap {
+  overflow-x: auto;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--ivory-border);
+  background: #fffdfa;
+}
+
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-xs);
+  min-width: 640px;
+}
+
+.history-table th,
+.history-table td {
+  text-align: left;
+  padding: 0.8rem 0.9rem;
+  border-bottom: 1px solid var(--ivory-border);
+}
+
+.history-table th {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-on-light-subtle);
+  background-color: var(--ivory-soft);
+}
+
+.history-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.history-table tr:hover td {
+  background-color: rgba(23, 58, 36, 0.025);
+}
+
+.history-table td.mono-cell {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.op-pill {
+  display: inline-block;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-xs);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background-color: var(--forest-tint-strong);
+  color: var(--forest);
+}
+
+.op-pill--extract {
+  background-color: var(--brass-tint-strong);
+  color: var(--warning);
+}

@@ -1,0 +1,142 @@
+/* ==========================================================================
+   SecurePixel — Typography System (Bold Editorial Hierarchy)
+   Headings: Cormorant Garamond 700 (very bold, commanding authority)
+   Subtitles / Lead: Manrope 500 (refined, lighter contrast against heading)
+   Body / Prose: Manrope 400 (crisp, calm readability)
+   Mono: Strictly IDs, dimensions, byte counts & metric values
+   ========================================================================== */
+
+.display-title {
+  font-family: var(--font-display);
+  font-weight: var(--weight-heading);
+  font-size: var(--text-hero);
+  line-height: var(--leading-tight);
+  letter-spacing: -0.025em;
+}
+
+.section-title {
+  font-family: var(--font-display);
+  font-weight: var(--weight-heading);
+  font-size: var(--text-3xl);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+}
+
+.subsection-title {
+  font-family: var(--font-display);
+  font-weight: var(--weight-heading);
+  font-size: var(--text-2xl);
+  line-height: var(--leading-snug);
+  letter-spacing: -0.015em;
+}
+
+.card-title {
+  font-family: var(--font-sans);
+  font-weight: var(--weight-card-title);
+  font-size: 1.15rem;
+  line-height: 1.28;
+  letter-spacing: -0.015em;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--forest);
+}
+
+.eyebrow::before {
+  content: "";
+  width: 30px;
+  height: 1.5px;
+  background: linear-gradient(90deg, var(--brass-muted), var(--brass-bright));
+  flex-shrink: 0;
+}
+
+.surface-dark .eyebrow {
+  color: var(--brass-bright);
+}
+
+.lead {
+  font-family: var(--font-sans);
+  font-weight: var(--weight-subtitle);
+  font-size: clamp(1.02rem, 1.4vw, 1.18rem);
+  line-height: var(--leading-relaxed);
+  color: var(--text-on-light-muted);
+  letter-spacing: -0.005em;
+  max-width: 62ch;
+}
+
+.surface-dark .lead {
+  color: var(--text-on-dark-muted);
+}
+
+.prose {
+  font-family: var(--font-sans);
+  font-weight: var(--weight-body);
+  font-size: var(--text-base);
+  max-width: 64ch;
+  line-height: var(--leading-relaxed);
+  color: var(--text-on-light-muted);
+}
+
+.surface-dark .prose {
+  color: var(--text-on-dark-muted);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.section-index {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: var(--brass-muted);
+  text-transform: uppercase;
+}
+
+.section-index::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--brass-muted);
+  transform: rotate(45deg);
+  flex-shrink: 0;
+  background-color: var(--brass-tint);
+}
+
+.surface-dark .section-index {
+  color: var(--brass-bright);
+}
+
+.surface-dark .section-index::before {
+  border-color: var(--brass-bright);
+  background-color: rgba(224, 195, 108, 0.22);
+}
+
+.text-muted {
+  color: var(--text-on-light-muted);
+}
+
+.surface-dark .text-muted {
+  color: var(--text-on-dark-muted);
+}
+
+.text-subtle {
+  color: var(--text-on-light-subtle);
+}
+
+.surface-dark .text-subtle {
+  color: var(--text-on-dark-subtle);
+}

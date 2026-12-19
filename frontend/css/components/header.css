@@ -1,0 +1,405 @@
+/* ==========================================================================
+   Component — Site Header (Floating Cinematic Liquid-Obsidian Command Dock)
+   Precision floating capsule with machined specular rim, recessed nav dock,
+   synchronized Dual UTC / Auto-Local Clock telemetry & glowing API pill.
+   ========================================================================== */
+
+.site-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: var(--z-header);
+  width: 100%;
+  padding: 0.72rem clamp(0.75rem, 2.5vw, 1.75rem) 0;
+  pointer-events: none;
+  color: var(--text-on-dark);
+  transition: padding var(--dur-base) var(--ease-editorial);
+}
+
+.site-header.is-scrolled {
+  padding-top: 0.5rem;
+}
+
+.header-shell {
+  width: 100%;
+  max-width: 1380px;
+  margin-inline: auto;
+  pointer-events: auto;
+}
+
+.header-inner {
+  position: relative;
+  min-height: 64px;
+  padding: 0.48rem 0.65rem 0.48rem 0.9rem;
+  border-radius: 16px;
+  background:
+    linear-gradient(145deg, rgba(24, 29, 23, 0.84) 0%, rgba(11, 13, 10, 0.92) 100%);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  border: 1px solid rgba(244, 240, 230, 0.14);
+  box-shadow:
+    0 20px 50px -18px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(0.6rem, 1.4vw, 1.25rem);
+  transition: border-color var(--dur-base) var(--ease-editorial),
+              box-shadow var(--dur-base) var(--ease-editorial),
+              background-color var(--dur-base) var(--ease-editorial);
+}
+
+/* Subtle illuminated antique-brass top accent beam along center of dock */
+.header-inner::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 16%;
+  right: 16%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(224, 195, 108, 0.62), transparent);
+  pointer-events: none;
+}
+
+.site-header.is-scrolled .header-inner {
+  background: rgba(10, 12, 9, 0.95);
+  border-color: rgba(199, 165, 66, 0.36);
+  box-shadow:
+    0 24px 60px -16px rgba(0, 0, 0, 0.82),
+    0 0 0 1px rgba(199, 165, 66, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+/* ---- Brand signature ---- */
+.brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex-shrink: 0;
+  padding: 0.15rem 0.25rem 0.15rem 0;
+  transition: transform var(--dur-fast) var(--ease-editorial);
+}
+
+.brand-link:hover {
+  transform: translateY(-1px);
+}
+
+.brand-mark-wrap {
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  border-radius: 9px;
+  background: linear-gradient(145deg, rgba(224, 195, 108, 0.45), rgba(23, 58, 36, 0.45));
+  box-shadow: 0 6px 18px -6px rgba(199, 165, 66, 0.4);
+}
+
+.brand-mark {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  display: block;
+}
+
+.brand-wordmark {
+  display: grid;
+  gap: 0.14rem;
+}
+
+.brand-name {
+  font-family: var(--font-display);
+  font-size: 1.48rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ivory);
+  line-height: 0.92;
+}
+
+.brand-tag {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--brass-bright);
+  line-height: 1;
+  opacity: 0.9;
+  white-space: nowrap;
+}
+
+/* ---- Right instrument cluster ---- */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+/* ---- Dual UTC + Auto Local Country Clock ---- */
+.clock-widget {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.dual-clock-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.52rem;
+  height: 38px;
+  padding: 0 0.78rem;
+  border-radius: 999px;
+  border: 1px solid rgba(199, 165, 66, 0.28);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(0, 0, 0, 0.24));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: var(--ivory);
+  white-space: nowrap;
+  transition: border-color var(--dur-fast) var(--ease-editorial),
+              background-color var(--dur-fast) var(--ease-editorial),
+              box-shadow var(--dur-fast) var(--ease-editorial);
+}
+
+.dual-clock-pill:hover,
+.dual-clock-pill[aria-expanded="true"] {
+  border-color: var(--brass-bright);
+  background: rgba(199, 165, 66, 0.12);
+  box-shadow: 0 0 0 3px rgba(199, 165, 66, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.clock-pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brass-bright);
+  box-shadow: 0 0 9px rgba(224, 195, 108, 0.85);
+  animation: sp-pulse-soft 1.8s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+.clock-segment {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.clock-tz-label {
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.clock-tz-label--utc {
+  color: var(--brass-bright);
+}
+
+.clock-tz-label--local {
+  color: var(--success-on-dark);
+}
+
+.clock-time-val {
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--ivory);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.clock-divider {
+  width: 1px;
+  height: 14px;
+  background: rgba(244, 240, 230, 0.22);
+  flex-shrink: 0;
+}
+
+/* Expandable timezone telemetry popover */
+.clock-popover {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  width: min(calc(100vw - 2rem), 340px);
+  padding: 1.1rem;
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgba(22, 27, 21, 0.96), rgba(10, 12, 9, 0.98));
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(199, 165, 66, 0.4);
+  box-shadow: 0 28px 64px -16px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  display: grid;
+  gap: 0.85rem;
+  z-index: calc(var(--z-header) + 10);
+  animation: sp-slide-down var(--dur-fast) var(--ease-editorial);
+}
+
+.clock-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--ink-border);
+}
+
+.clock-popover-close {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--ink-border-strong);
+  color: var(--text-on-dark-muted);
+  font-size: 1rem;
+}
+
+.clock-popover-close:hover {
+  color: var(--ivory);
+  border-color: var(--brass-border);
+}
+
+.clock-popover-grid {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.clock-readout-card {
+  display: grid;
+  gap: 0.22rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid rgba(199, 165, 66, 0.24);
+  background: rgba(244, 240, 230, 0.04);
+}
+
+.clock-readout-card--local {
+  border-color: rgba(132, 216, 166, 0.3);
+  background: rgba(23, 58, 36, 0.24);
+}
+
+.clock-card-label {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brass-bright);
+}
+
+.clock-readout-card--local .clock-card-label {
+  color: var(--success-on-dark);
+}
+
+.clock-card-time {
+  font-family: var(--font-mono);
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ivory);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.clock-card-date {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-on-dark-muted);
+}
+
+.clock-popover-note {
+  font-size: 0.7rem;
+  line-height: 1.48;
+  color: var(--text-on-dark-subtle);
+}
+
+/* Mobile drawer clock card */
+.mobile-clock-card {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  border: 1px solid rgba(199, 165, 66, 0.28);
+  background: rgba(244, 240, 230, 0.04);
+}
+
+.mobile-clock-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+/* ---- API Status Pill ---- */
+.header-api-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  height: 38px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 240, 230, 0.16);
+  background: rgba(244, 240, 230, 0.04);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  color: var(--text-on-dark-muted);
+  white-space: nowrap;
+  transition: border-color var(--dur-fast) var(--ease-editorial),
+              background-color var(--dur-fast) var(--ease-editorial);
+}
+
+.header-api-pill:hover {
+  background: rgba(244, 240, 230, 0.09);
+  border-color: var(--brass-border);
+}
+
+.header-api-pill .status-glyph {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--text-on-dark-subtle);
+}
+
+.header-api-pill[data-state="online"] {
+  border-color: rgba(132, 216, 166, 0.44);
+  background: rgba(23, 58, 36, 0.5);
+  color: var(--success-on-dark);
+}
+
+.header-api-pill[data-state="online"] .status-glyph {
+  background-color: var(--success-on-dark);
+  box-shadow: 0 0 10px rgba(132, 216, 166, 0.8);
+}
+
+.header-api-pill[data-state="offline"] {
+  border-color: rgba(245, 160, 155, 0.38);
+  background: rgba(140, 35, 31, 0.2);
+  color: var(--error-on-dark);
+}
+
+.header-api-pill[data-state="offline"] .status-glyph {
+  background-color: var(--error-on-dark);
+}
+
+.header-api-pill[data-state="checking"] .status-glyph {
+  background-color: var(--brass-bright);
+  animation: sp-pulse-soft 1.4s ease-in-out infinite;
+}
+
+.header-cta {
+  height: 38px;
+  min-height: 38px;
+  padding: 0 1rem;
+  border-radius: 999px;
+}
+
+@keyframes sp-pulse-soft {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}

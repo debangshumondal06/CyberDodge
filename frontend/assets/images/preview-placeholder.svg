@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" fill="none" role="img" aria-label="Abstract image preview placeholder frame">
+  <rect width="640" height="420" fill="#161915"/>
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#F4F0E6" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="640" height="420" fill="url(#grid)"/>
+  <rect x="36" y="36" width="568" height="348" stroke="#C7A542" stroke-opacity="0.28" stroke-dasharray="4 6"/>
+  <g transform="translate(320,196)">
+    <rect x="-44" y="-44" width="88" height="88" rx="6" stroke="#C7A542" stroke-opacity="0.55" stroke-width="1.5"/>
+    <rect x="-26" y="-26" width="18" height="18" fill="#173A24"/>
+    <rect x="8" y="-26" width="18" height="18" fill="#2A583B"/>
+    <rect x="-26" y="8" width="18" height="18" fill="#2A583B" fill-opacity="0.7"/>
+    <rect x="8" y="8" width="18" height="18" fill="#C7A542" fill-opacity="0.8"/>
+    <circle cx="0" cy="0" r="3" fill="#F4F0E6"/>
+  </g>
+  <text x="320" y="280" text-anchor="middle" fill="#EAE3D3" fill-opacity="0.7" font-family="system-ui, -apple-system, sans-serif" font-size="14" letter-spacing="2.4">NO IMAGE SELECTED</text>
+  <text x="320" y="304" text-anchor="middle" fill="#A7A193" font-family="ui-monospace, monospace" font-size="11" letter-spacing="1.2">PNG / BMP · VERIFIED BY BACKEND</text>
+</svg>
