@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="SecurePixel — local AES-256-GCM image steganography." />
+  <meta name="theme-color" content="#0d6b5f" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="manifest.json" />
   <title>SecurePixel — Secure Image Steganography</title>
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -11,7 +16,7 @@
   <header class="topbar">
     <a class="brand" href="#home" aria-label="SecurePixel home"><span class="brand-mark">SP</span><span><strong>SecurePixel</strong><small>Secure Image Steganography</small></span></a>
     <nav aria-label="Main navigation"><a class="active" href="#home">Workspace</a><a href="#how-it-works">How it works</a><a href="#history">Activity</a></nav>
-    <div class="connection-pill" id="connection-pill"><span class="connection-dot"></span><span id="api-status">Checking backend</span></div>
+    <div class="header-actions"><button class="install-btn hidden" id="install-app" type="button">Install app</button><div class="connection-pill" id="connection-pill"><span class="connection-dot"></span><span id="api-status">Checking backend</span></div></div>
   </header>
 
   <main id="home" class="container">

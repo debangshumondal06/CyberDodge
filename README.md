@@ -4,7 +4,7 @@ SecurePixel is a local-first image steganography MVP. It encrypts a text message
 
 ## What changed in this polished version
 
-The backend is now organized as an application package instead of one large entrypoint. API routing, configuration, database access, image I/O, encryption, metrics, and presentation formatting each have a focused module. The frontend has a clearer workspace layout, live backend connection status, file chips, character counting, loading states, activity history, responsive behavior, and explicit support for VS Code Live Server.
+The backend is now organized as an application package instead of one large entrypoint. API routing, configuration, database access, image I/O, encryption, metrics, and presentation formatting each have a focused module. The frontend has a clearer workspace layout, live backend connection status, file chips, character counting, loading states, activity history, responsive behavior, touch-friendly controls, safe-area support, and installable PWA metadata for Android and desktop browsers.
 
 ## Project structure
 
@@ -40,16 +40,20 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r backend/requirements.txt
 cd backend
-uvicorn main:app --reload --host 127.0.0.1 --port 8000
+uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-The backend serves the frontend at <http://127.0.0.1:8000> and exposes interactive API documentation at <http://127.0.0.1:8000/docs>.
+The backend serves the frontend at <http://127.0.0.1:8000> and exposes interactive API documentation at <http://127.0.0.1:8000/docs>. Binding to `0.0.0.0` also allows an Android phone or tablet on the same Wi-Fi network to reach the backend through the desktop computer's local IP address.
 
 ## Open the frontend with VS Code Live Server
 
 Start the backend first. Then open the `frontend` folder in VS Code and right-click `frontend/index.html`, choosing **Open with Live Server**. Live Server will usually open a URL similar to `http://127.0.0.1:5500/frontend/`.
 
-The frontend automatically detects that it is running on Live Server and sends API requests to `http://127.0.0.1:8000`. When the same frontend is served by FastAPI on port 8000, it automatically uses relative API requests instead. This means no manual JavaScript edit is required when switching between the two workflows.
+The frontend automatically detects that it is running on Live Server and sends API requests to port 8000 on the same host shown in the browser address bar. When the same frontend is served by FastAPI on port 8000, it automatically uses relative API requests instead. This means no manual JavaScript edit is required when switching between the two workflows.
+
+For Android testing, find the desktop computer's LAN IP address, for example `192.168.1.20`, then open `http://192.168.1.20:5500/frontend/` on the phone after starting Live Server. The frontend will call `http://192.168.1.20:8000` automatically. If the network uses a different layout, add an API override to the page URL: `http://192.168.1.20:5500/frontend/?api=http%3A%2F%2F192.168.1.20%3A8000`.
+
+On Android Chrome or a supported desktop browser, use the **Install app** button when it appears to add SecurePixel to the home screen or app launcher. The service worker caches only the static interface shell; API requests and generated images are never cached.
 
 If FastAPI is running on another port, add this before loading the page in the browser console or set it in a small local config script:
 

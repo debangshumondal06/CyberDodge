@@ -1,8 +1,12 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const backendOrigin = window.SECUREPIXEL_API_URL || ((location.port === '8000' || location.port === '8001') ? '' : 'http://127.0.0.1:8000');
+  const isBackendPage = location.port === '8000' || location.port === '8001';
+  const reachableHost = location.hostname || '127.0.0.1';
+  const queryApi = new URLSearchParams(location.search).get('api');
+  const backendOrigin = window.SECUREPIXEL_API_URL || queryApi || (isBackendPage ? '' : `http://${reachableHost}:8000`);
   const API = `${backendOrigin}/api`;
   const DOWNLOADS = `${backendOrigin}/downloads`;
+  let installPrompt = null;
 
   function setStatus(el, text, type = '') { el.textContent = text; el.className = `status ${type}`; }
   function setLoading(button, loading, label) { button.disabled = loading; button.classList.toggle('loading', loading); button.querySelector('span').textContent = loading ? 'Working…' : label; }
@@ -73,5 +77,9 @@
     } catch (_) { list.innerHTML = '<div class="empty-history">Backend history will appear here when FastAPI is running.</div>'; }
   }
   $('refresh-history').addEventListener('click', loadHistory);
+  window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); installPrompt = event; $('install-app').classList.remove('hidden'); });
+  $('install-app').addEventListener('click', async () => { if (!installPrompt) return; installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; $('install-app').classList.add('hidden'); });
+  window.addEventListener('appinstalled', () => { $('install-app').classList.add('hidden'); });
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) navigator.serviceWorker.register('service-worker.js').catch(() => {});
   checkHealth(); loadHistory();
 })();
