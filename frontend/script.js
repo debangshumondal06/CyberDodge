@@ -1,9 +1,12 @@
-const statusEl = document.getElementById("status");
-const actionBtn = document.getElementById("action-btn");
-
-let clickCount = 0;
-
-actionBtn.addEventListener("click", () => {
-  clickCount += 1;
-  statusEl.textContent = `Button clicked ${clickCount} ${clickCount === 1 ? "time" : "times"}.`;
-});
+const API = '/api';
+const $ = (id) => document.getElementById(id);
+function setStatus(el, text, type='') { el.textContent = text; el.className = `status ${type}`; }
+function previewInput(input, preview) { input.addEventListener('change', () => { const file = input.files[0]; if (!file) return; preview.src = URL.createObjectURL(file); preview.classList.remove('hidden'); }); }
+previewInput($('cover-image'), $('cover-preview')); previewInput($('stego-image'), $('stego-input-preview'));
+document.querySelectorAll('.eye').forEach(btn => btn.addEventListener('click', () => { const input = $(btn.dataset.target); input.type = input.type === 'password' ? 'text' : 'password'; btn.textContent = input.type === 'password' ? 'Show' : 'Hide'; }));
+function wireDrop(zoneId, inputId) { const zone = $(zoneId); ['dragenter','dragover'].forEach(e => zone.addEventListener(e, ev => { ev.preventDefault(); zone.classList.add('drag'); })); ['dragleave','drop'].forEach(e => zone.addEventListener(e, ev => { ev.preventDefault(); zone.classList.remove('drag'); })); zone.addEventListener('drop', ev => { const files = ev.dataTransfer.files; if (files.length) { const dt = new DataTransfer(); dt.items.add(files[0]); $(inputId).files = dt.files; $(inputId).dispatchEvent(new Event('change')); } }); }
+wireDrop('cover-zone','cover-image'); wireDrop('stego-zone','stego-image');
+function formatBytes(bytes) { return bytes > 1024*1024 ? `${(bytes/1024/1024).toFixed(1)} MB` : `${Math.round(bytes/1024)} KB`; }
+$('hide-btn').addEventListener('click', async () => { const image = $('cover-image').files[0], message = $('secret-message').value, password = $('hide-password').value, status = $('hide-status'); if (!image || !message || !password) return setStatus(status, 'Choose an image, enter a message, and provide a password.', 'error'); const fd = new FormData(); fd.append('cover_image', image); fd.append('message', message); fd.append('password', password); $('hide-btn').disabled = true; setStatus(status, 'Encrypting and embedding…'); try { const res = await fetch(`${API}/hide`, {method:'POST', body:fd}); const data = await res.json(); if (!res.ok) throw new Error(data.detail || 'Unable to hide the message.'); $('stego-preview').src = data.image_base64; $('download-link').href = `${location.origin}/downloads/${data.filename}`; const m = data.metrics; $('metrics').innerHTML = `<div class="metric"><b>${m.psnr_db} dB</b><small>PSNR</small></div><div class="metric"><b>${m.ssim}</b><small>SSIM</small></div><div class="metric"><b>${formatBytes(m.capacity_bytes)}</b><small>Capacity</small></div>`; $('hide-result').classList.remove('hidden'); setStatus(status, 'Your stego image is ready to download.', 'ok'); } catch (e) { $('hide-result').classList.add('hidden'); setStatus(status, e.message, 'error'); } finally { $('hide-btn').disabled = false; } });
+$('extract-btn').addEventListener('click', async () => { const image = $('stego-image').files[0], password = $('extract-password').value, status = $('extract-status'); if (!image || !password) return setStatus(status, 'Choose a stego image and enter its password.', 'error'); const fd = new FormData(); fd.append('stego_image', image); fd.append('password', password); $('extract-btn').disabled = true; setStatus(status, 'Reading and decrypting…'); try { const res = await fetch(`${API}/extract`, {method:'POST', body:fd}); const data = await res.json(); if (!res.ok) throw new Error(data.detail || 'Unable to extract the message.'); $('message-output').textContent = data.message; $('extract-result').classList.remove('hidden'); setStatus(status, 'Message recovered successfully.', 'ok'); } catch (e) { $('extract-result').classList.add('hidden'); setStatus(status, e.message, 'error'); } finally { $('extract-btn').disabled = false; } });
+$('copy-btn').addEventListener('click', async () => { await navigator.clipboard.writeText($('message-output').textContent); $('copy-btn').textContent = 'Copied'; setTimeout(() => $('copy-btn').textContent = 'Copy message', 1400); });
