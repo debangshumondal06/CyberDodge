@@ -3,29 +3,46 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="SecurePixel — local AES-256-GCM image steganography." />
   <title>SecurePixel — Secure Image Steganography</title>
-  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header class="topbar"><a class="brand" href="#home"><span class="brand-mark">SP</span><span><strong>SecurePixel</strong><small>Secure Image Steganography</small></span></a><nav><a href="#home">Home</a><a href="#about">About</a></nav></header>
+  <header class="topbar">
+    <a class="brand" href="#home" aria-label="SecurePixel home"><span class="brand-mark">SP</span><span><strong>SecurePixel</strong><small>Secure Image Steganography</small></span></a>
+    <nav aria-label="Main navigation"><a class="active" href="#home">Workspace</a><a href="#how-it-works">How it works</a><a href="#history">Activity</a></nav>
+    <div class="connection-pill" id="connection-pill"><span class="connection-dot"></span><span id="api-status">Checking backend</span></div>
+  </header>
+
   <main id="home" class="container">
-    <section class="hero"><div class="eyebrow">AES-256-GCM · ADAPTIVE LSB · LOCAL-FIRST</div><h1>Hide your message<br /><em>inside an image.</em></h1><p>Encrypt sensitive text and securely embed it inside a PNG or BMP. Your password and plaintext never leave this local application.</p><div class="hero-note"><span class="shield">✓</span><span><strong>Private by design</strong><br />Encrypted before it is hidden.</span></div></section>
+    <section class="hero">
+      <div class="hero-copy"><div class="eyebrow">LOCAL-FIRST · AES-256-GCM · LOSSLESS PNG</div><h1>Hide a secret.<br /><em>Keep it yours.</em></h1><p>Encrypt sensitive text before embedding it into a cover image. Everything runs locally through your FastAPI backend.</p><div class="hero-note"><span class="shield">✓</span><span><strong>Privacy by design</strong><br />Your password and plaintext are never stored.</span></div></div>
+      <div class="hero-orbit" aria-hidden="true"><div class="orbit-ring ring-one"></div><div class="orbit-ring ring-two"></div><div class="orbit-core"><span>SP</span><small>secure<br />pixel</small></div><span class="orbit-node node-one">AES</span><span class="orbit-node node-two">LSB</span><span class="orbit-node node-three">PNG</span></div>
+    </section>
+
+    <section class="workspace-heading"><div><div class="eyebrow">WORKSPACE</div><h2>Choose an operation</h2></div><span class="secure-label"><span class="mini-lock">⌁</span> No cloud upload</span></section>
     <section class="work-grid">
       <article class="card" id="hide-card"><div class="card-heading"><div class="number">01</div><div><h2>Hide a message</h2><p>Encrypt text and embed it in your cover image.</p></div></div>
-        <label class="upload-zone" id="cover-zone"><input id="cover-image" type="file" accept=".png,.bmp,image/png,image/bmp" /><span class="upload-icon">↑</span><strong>Drop a PNG or BMP here</strong><small>or click to browse · max 10 MB</small></label><img class="preview hidden" id="cover-preview" alt="Cover image preview" />
-        <label>Secret message<textarea id="secret-message" rows="5" placeholder="Type the message you want to protect…"></textarea></label>
-        <label>Password<div class="password-wrap"><input id="hide-password" type="password" placeholder="At least 8 characters" /><button class="eye" type="button" data-target="hide-password">Show</button></div></label>
-        <button class="primary" id="hide-btn">Encrypt &amp; hide message <span>→</span></button><div class="status" id="hide-status"></div>
-        <div class="result hidden" id="hide-result"><div class="result-title"><span class="success-dot">✓</span> Message embedded successfully</div><img class="preview" id="stego-preview" alt="Generated stego image" /><div class="metrics" id="metrics"></div><a class="download" id="download-link" download>Download stego image <span>↓</span></a></div>
+        <label class="upload-zone" id="cover-zone" tabindex="0"><input id="cover-image" type="file" accept=".png,.bmp,image/png,image/bmp" /><span class="upload-icon">↑</span><strong>Drop a PNG or BMP here</strong><small>or click to browse · max 10 MB</small></label><div class="file-chip hidden" id="cover-file-chip"></div><img class="preview hidden" id="cover-preview" alt="Cover image preview" />
+        <label>Secret message<textarea id="secret-message" rows="5" maxlength="120000" placeholder="Type the message you want to protect…"></textarea><span class="field-hint"><span id="message-count">0</span> characters</span></label>
+        <label>Password<div class="password-wrap"><input id="hide-password" type="password" placeholder="At least 8 characters" autocomplete="new-password" /><button class="eye" type="button" data-target="hide-password">Show</button></div></label>
+        <button class="primary" id="hide-btn"><span>Encrypt &amp; hide message</span><span class="button-arrow">→</span></button><div class="status" id="hide-status" role="status"></div>
+        <div class="result hidden" id="hide-result"><div class="result-title"><span class="success-dot">✓</span><span>Message embedded successfully<small>Your encrypted PNG is ready.</small></span></div><img class="preview" id="stego-preview" alt="Generated stego image" /><div class="metrics" id="metrics"></div><a class="download" id="download-link" download><span>Download stego image</span><span>↓</span></a></div>
       </article>
+
       <article class="card" id="extract-card"><div class="card-heading"><div class="number">02</div><div><h2>Extract a message</h2><p>Recover and decrypt a hidden message.</p></div></div>
-        <label class="upload-zone" id="stego-zone"><input id="stego-image" type="file" accept=".png,.bmp,image/png,image/bmp" /><span class="upload-icon">↑</span><strong>Drop a stego image here</strong><small>PNG or BMP · original image required</small></label><img class="preview hidden" id="stego-input-preview" alt="Stego image preview" />
-        <label>Password<div class="password-wrap"><input id="extract-password" type="password" placeholder="Enter the decryption password" /><button class="eye" type="button" data-target="extract-password">Show</button></div></label>
-        <button class="secondary" id="extract-btn">Extract &amp; decrypt <span>→</span></button><div class="status" id="extract-status"></div>
-        <div class="result hidden" id="extract-result"><div class="result-title"><span class="success-dot">✓</span> Message decrypted</div><div class="message-output" id="message-output"></div><button class="copy-btn" id="copy-btn">Copy message</button></div>
+        <label class="upload-zone" id="stego-zone" tabindex="0"><input id="stego-image" type="file" accept=".png,.bmp,image/png,image/bmp" /><span class="upload-icon">↑</span><strong>Drop a stego image here</strong><small>PNG or BMP · original image required</small></label><div class="file-chip hidden" id="stego-file-chip"></div><img class="preview hidden" id="stego-input-preview" alt="Stego image preview" />
+        <label>Password<div class="password-wrap"><input id="extract-password" type="password" placeholder="Enter the decryption password" autocomplete="current-password" /><button class="eye" type="button" data-target="extract-password">Show</button></div></label>
+        <button class="secondary" id="extract-btn"><span>Extract &amp; decrypt</span><span class="button-arrow">→</span></button><div class="status" id="extract-status" role="status"></div>
+        <div class="result hidden" id="extract-result"><div class="result-title"><span class="success-dot">✓</span><span>Message decrypted<small>Authentication succeeded.</small></span></div><div class="message-output" id="message-output"></div><button class="copy-btn" id="copy-btn">Copy message</button></div>
+        <div class="help-note"><span>i</span><span>Wrong password or a compressed/edited image will fail authentication safely.</span></div>
       </article>
     </section>
-    <section class="about" id="about"><div><div class="eyebrow">HOW IT WORKS</div><h2>Security in two layers.</h2></div><p>Your message is first encrypted with AES-256-GCM using a password-derived key. The authenticated payload is then distributed across texture-rich image pixels with a deterministic adaptive LSB algorithm.</p><div class="warning">Basic LSB steganography is intended for education and research. It is not guaranteed to resist advanced steganalysis, image transformations, or compression.</div></section>
-  </main><footer>Built for educational and research purposes. <span>SecurePixel MVP</span></footer><script src="/script.js"></script>
+
+    <section class="activity-section" id="history"><div class="section-title"><div><div class="eyebrow">LOCAL ACTIVITY</div><h2>Recent processing</h2></div><button class="refresh-btn" id="refresh-history">↻ Refresh</button></div><div class="history-panel"><div class="history-head"><span>Operation</span><span>File</span><span>Message size</span><span>Processed</span></div><div id="history-list"><div class="empty-history">Connect the backend to see local processing history.</div></div></div></section>
+    <section class="about" id="how-it-works"><div><div class="eyebrow">HOW IT WORKS</div><h2>Security in two layers.</h2></div><p>Your message is first encrypted with AES-256-GCM using a password-derived key. The authenticated payload is then distributed across a deterministic adaptive LSB schedule and written to a lossless PNG.</p><div class="warning">Basic LSB steganography is intended for education and research. It is not guaranteed to resist advanced steganalysis, image transformations, or compression.</div></section>
+  </main>
+  <footer><span>Built for educational and research purposes.</span><span>SecurePixel <b>·</b> MVP</span></footer>
+  <script src="script.js"></script>
 </body>
 </html>
