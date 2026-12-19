@@ -95,3 +95,16 @@ The application never stores passwords, derived keys, plaintext messages, or dec
 6. Confirm hide and extract actions appear in the Local Activity panel.
 
 Basic LSB steganography is intended for educational and research use. It is not guaranteed to resist advanced steganalysis, resizing, filtering, screenshots, or lossy compression.
+
+
+## Deployment and API availability
+
+The browser interface is independent of the API startup check. If the API is offline, blocked, or returns an error, the page still loads, navigation and local image previews remain available, and the API badge reports Offline. Hide/recover processing and server history require a working backend; this project does not silently simulate encryption or recovery.
+
+For a static host (including GitHub Pages, Netlify, Cloudflare Pages, or a static site host), publish the repository root so the login files remain available. The root `index.html` forwards visitors to `frontend/`, while the login and app assets stay at their expected paths. This gives you the UI, but processing actions will remain unavailable until an API is configured and reachable.
+
+To use a separately deployed API, edit `frontend/runtime-config.js` and set `apiBaseUrl` to the API's public HTTPS origin, for example `https://your-api.example.com` (no trailing slash). Keep it empty for a same-origin API. The backend currently enables cross-origin requests; if you replace it with a different backend, allow the frontend origin in that server's CORS settings. Do not place private keys or credentials in this browser file.
+
+For a combined app/API deployment, the repository includes `render.yaml` for Render and a `Dockerfile` for container hosts. The backend serves `frontend/` itself when both folders are present and honors the host-provided `PORT`. Database or upload-directory initialization errors are logged rather than preventing the site from starting; database-backed actions may still fail until storage is writable. The default SQLite database and uploaded files are ephemeral on many free hosting plans unless a persistent disk or external storage is configured.
+
+No project can be made to deploy unchanged on every hosting provider because providers differ in supported runtimes, routing, storage, and environment-variable handling. The static deployment path is broadly portable; use the included Render or Docker setup for a combined backend deployment, or follow the provider's equivalent Python/container instructions.

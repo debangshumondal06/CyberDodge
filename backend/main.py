@@ -1,3 +1,4 @@
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -8,10 +9,20 @@ from app.api.routes import router
 from app.core.config import FRONTEND_DIR, UPLOAD_DIR
 from app.db.session import init_db
 
+logger = logging.getLogger(__name__)
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    UPLOAD_DIR.mkdir(exist_ok=True)
-    init_db()
+    # Storage is needed only by processing endpoints. Keep the app and its
+    # static UI available when a deployment has read-only/unavailable storage.
+    try:
+        UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        logger.exception("Could not initialize the upload directory; processing may be unavailable.")
+    try:
+        init_db()
+    except Exception:
+        logger.exception("Could not initialize the database; history and processing may be unavailable.")
     yield
 
 app = FastAPI(
@@ -28,4 +39,5 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(router)
-app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")
+if FRONTEND_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")

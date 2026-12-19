@@ -23,7 +23,7 @@ Modular, accessible, frontend-only interface for **SecurePixel — Secure Image 
 | `/api/history` | `GET` | Non-secret operational metadata array (SQLite `processing_history`) |
 | `/downloads/{filename}` | `GET` | Fallback lossless PNG download route |
 
-Defaults to same-origin (`""`) when served by FastAPI (`http://127.0.0.1:8000`). If opened via `file://`, it targets `http://127.0.0.1:8000`. Override via `window.__SECUREPIXEL_CONFIG__ = { apiBaseUrl: "..." }` before `js/app.js` if hosted separately.
+Defaults to same-origin (`""`) when served by FastAPI (`http://127.0.0.1:8000`). If opened via `file://`, it targets `http://127.0.0.1:8000`. If hosted separately, set `window.__SECUREPIXEL_CONFIG__.apiBaseUrl` in `runtime-config.js` to the API's HTTPS origin. If the API is offline, the app shell remains usable and the status pill shows Offline; hide/recover actions require the API.
 
 ## Folder structure
 
