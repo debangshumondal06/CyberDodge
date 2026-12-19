@@ -2793,23 +2793,100 @@
         return s - Math.floor(s);
       };
 
-      // ---- Holographic palette: aqua -> cyan -> blue -> violet -> magenta, + gold
+      // ---- Theme palette: emerald -> ivory -> brass (+ bright gold accent)
       const HUE_N = 24;
       const GOLD = HUE_N;
       const LV = [0.07, 0.16, 0.28, 0.42, 0.6, 0.82];
+      const STOPS = [[86, 176, 128], [244, 240, 230], [224, 195, 108]];
       const palette = [];
       for (let h = 0; h <= HUE_N; h += 1) {
-        const gold = h === GOLD;
-        const hue = gold ? 44 : 150 + (h / (HUE_N - 1)) * 180;
-        palette.push(
-          LV.map((a) => "hsla(" + Math.round(hue) + "," + (gold ? 85 : 96) + "%," + (gold ? 62 : 68) + "%," + a + ")")
+        let col;
+        if (h === GOLD) {
+          col = [236, 204, 108];
+        } else {
+          const u = (h / (HUE_N - 1)) * 2; // 0..2 across the three stops
+          const k = Math.min(1, Math.floor(u));
+          const f = u - k;
+          col = STOPS[k].map((v, j) => Math.round(v + (STOPS[k + 1][j] - v) * f));
+        }
+        palette.push(LV.map((a) => "rgba(" + col[0] + "," + col[1] + "," + col[2] + "," + a + ")"));
+      }
+      const lvlOf = (a) => clamp(Math.floor(a * 6), 0, 5);
+      const EMERALD = 2;
+      const IVORY = 12;
+      const BRASS = 21;
+      // ping-pong so colour cycles never jump from brass back to emerald
+      const wrapHue = (x) => {
+        const period = 2 * (HUE_N - 1);
+        const v = ((Math.floor(x) % period) + period) % period;
+        return v < HUE_N ? v : period - v;
+      };
+
+      // ---- Binary "steganography" layer, in the page theme (brass / emerald / ivory)
+      const MESSAGE = "SECUREPIXEL: A MESSAGE HIDDEN IN PLAIN SIGHT. ";
+      const byteBits = [];
+      const bits = [];
+      for (let k = 0; k < MESSAGE.length; k += 1) {
+        const code = MESSAGE.charCodeAt(k) & 255;
+        const row = [];
+        for (let b = 7; b >= 0; b -= 1) {
+          row.push((code >> b) & 1);
+          bits.push((code >> b) & 1);
+        }
+        byteBits.push(row);
+      }
+      const bitAt = (n) => bits[((n % bits.length) + bits.length) % bits.length];
+
+      const GX = 9;  // glyph column step (css px)
+      const GY = 12; // glyph row step
+      const GW = 7;
+      const GH = 12;
+      const GCOL = [[224, 195, 108], [86, 176, 128], [244, 240, 230]]; // 0 brass, 1 emerald, 2 ivory
+      const GLV = [0.14, 0.26, 0.4, 0.58, 0.78, 1];
+      let glyphs = [];
+      let gcols = 1;
+      let grows = 1;
+      const streams = [];
+      const heads = [];
+
+      // Pre-rendered "0"/"1" sprites keep hundreds of digits cheap to draw
+      function buildGlyphs(dpr) {
+        glyphs = GCOL.map((col) =>
+          GLV.map((a) =>
+            [0, 1].map((bit) => {
+              const g = document.createElement("canvas");
+              g.width = Math.ceil(GW * dpr);
+              g.height = Math.ceil(GH * dpr);
+              const gctx = g.getContext("2d");
+              gctx.scale(dpr, dpr);
+              gctx.font = "600 10px 'JetBrains Mono', ui-monospace, monospace";
+              gctx.textAlign = "center";
+              gctx.textBaseline = "middle";
+              gctx.fillStyle = "rgba(" + col[0] + "," + col[1] + "," + col[2] + "," + a + ")";
+              gctx.fillText(String(bit), GW / 2, GH / 2 + 0.5);
+              return g;
+            })
+          )
         );
       }
-      const hueIdx = (deg) => clamp(Math.round(((deg - 150) / 180) * (HUE_N - 1)), 0, HUE_N - 1);
-      const lvlOf = (a) => clamp(Math.floor(a * 6), 0, 5);
-      const CYAN = hueIdx(188);
-      const VIOLET = hueIdx(268);
-      const MAGENTA = hueIdx(310);
+      function glyph(ci, lv, bit, x, y) {
+        if (glyphs.length) ctx.drawImage(glyphs[ci][lv][bit], Math.round(x), Math.round(y), GW, GH);
+      }
+      function initStreams() {
+        gcols = Math.max(4, Math.floor(W / GX));
+        grows = Math.max(4, Math.floor(H / GY));
+        streams.length = 0;
+        for (let gc = 0; gc < gcols; gc += 1) {
+          if (hash(gc * 3 + 9) < 0.5) {
+            streams.push({
+              gc,
+              y: Math.random() * (grows + 12) - 6,
+              speed: 5 + Math.random() * 9,
+              len: 7 + Math.floor(Math.random() * 9),
+            });
+          }
+        }
+      }
 
       const heat = new Float32Array(total);
       const heatHue = new Uint8Array(total);
@@ -2858,7 +2935,7 @@
         p.target = target + (Math.random() - 0.5) * 6;
         p.speed = (6 + Math.random() * 9) * S;
         const roll = Math.random();
-        p.hue = roll < 0.5 ? CYAN : roll < 0.8 ? VIOLET : GOLD;
+        p.hue = roll < 0.5 ? EMERALD : roll < 0.8 ? IVORY : GOLD;
         p.wait = 0;
         p.tail = 9 + Math.floor(Math.random() * 8);
       }
@@ -2926,6 +3003,8 @@
         canvas.width = Math.max(1, Math.floor(W * dpr));
         canvas.height = Math.max(1, Math.floor(H * dpr));
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        buildGlyphs(dpr);
+        initStreams();
       }
 
       function toLocal(e) {
@@ -2961,7 +3040,7 @@
             life: 0.6 + Math.random() * 0.6,
             max: 1.2,
             size: Math.random() < 0.3 ? 4 : 3,
-            hue: Math.random() < 0.25 ? GOLD : Math.floor(CYAN + Math.random() * (MAGENTA - CYAN)),
+            hue: Math.random() < 0.25 ? GOLD : Math.floor(EMERALD + Math.random() * (BRASS - EMERALD)),
           });
         }
       }
@@ -3036,12 +3115,12 @@
         ctx.imageSmoothingEnabled = false;
         ctx.globalAlpha = alpha;
         ctx.drawImage(mosaic, 0, 0, mw, mh, lx, ly, mw * block, mh * block);
-        // holographic tint over the mosaic
+        // theme tint over the mosaic
         ctx.globalCompositeOperation = "screen";
         const g = ctx.createLinearGradient(lx, ly, lx + lw, ly + lh);
-        g.addColorStop(0, "rgba(80,240,255,0.30)");
-        g.addColorStop(0.55, "rgba(150,120,255,0.22)");
-        g.addColorStop(1, "rgba(255,90,200,0.26)");
+        g.addColorStop(0, "rgba(86,176,128,0.32)");
+        g.addColorStop(0.55, "rgba(244,240,230,0.14)");
+        g.addColorStop(1, "rgba(224,195,108,0.30)");
         ctx.fillStyle = g;
         ctx.fillRect(lx, ly, lw, lh);
         // hologram scanlines inside the lens
@@ -3063,13 +3142,17 @@
           ctx.moveTo(lx + b + ox, ly + lh); ctx.lineTo(lx + ox, ly + lh); ctx.lineTo(lx + ox, ly + lh - b);
           ctx.stroke();
         };
-        brackets(-1.5, "rgba(255,80,190,0.7)");
-        brackets(1, "rgba(100,245,255,0.95)");
+        brackets(-1.5, "rgba(86,176,128,0.75)");
+        brackets(1, "rgba(239,224,174,0.95)");
 
         ctx.font = "600 10px 'JetBrains Mono', ui-monospace, monospace";
-        ctx.fillStyle = "rgba(140,250,255,0.95)";
+        ctx.fillStyle = "rgba(239,224,174,0.95)";
         ctx.textBaseline = "bottom";
-        ctx.fillText("HOLO·LENS BLK " + String(block).padStart(2, "0") + "px", lx + 2, ly - 4 < 10 ? ly + lh + 12 : ly - 4);
+        ctx.fillText(
+          "DECRYPT " + byteBits[Math.floor(t * 2) % byteBits.length].join("") + " · BLK " + block + "px",
+          lx + 2,
+          ly - 4 < 10 ? ly + lh + 12 : ly - 4
+        );
       }
 
       function draw(now) {
@@ -3108,6 +3191,17 @@
         const decay = Math.pow(0.003, dt);
         for (let i = 0; i < total; i += 1) heat[i] *= decay;
 
+        // --- binary rain streams
+        for (let n = 0; n < streams.length; n += 1) {
+          const st = streams[n];
+          st.y += st.speed * dt;
+          if (st.y - st.len > grows) {
+            st.y = -Math.random() * 10;
+            st.speed = 5 + Math.random() * 9;
+            st.len = 7 + Math.floor(Math.random() * 9);
+          }
+        }
+
         // --- core embedding pulse
         if (t >= nextPulse) {
           ripples.push({ x: cx, y: cy, born: t, strong: false });
@@ -3123,7 +3217,7 @@
             continue;
           }
           const fade = 1 - radius / maxR;
-          const hRing = clamp(Math.round(CYAN + (1 - fade) * (MAGENTA - CYAN)), 0, HUE_N - 1);
+          const hRing = clamp(Math.round(EMERALD + (1 - fade) * (BRASS - EMERALD)), 0, HUE_N - 1);
           const x0 = Math.max(0, Math.floor(rp.x - radius - 2));
           const x1 = Math.min(cols - 1, Math.ceil(rp.x + radius + 2));
           const y0 = Math.max(0, Math.floor(rp.y - radius - 2));
@@ -3145,9 +3239,9 @@
             const row = Math.floor(sy);
             const tk = Math.floor(t * 8);
             for (let c = 0; c < cols; c += 1) {
-              if (hash(c * 3.1 + row * 7.7 + tk) < 0.6) heatAt(c, row, 0.95, (c + row) % 4 === 0 ? VIOLET : CYAN);
-              if (hash(c * 5.3 + row * 2.9 + tk) < 0.45) heatAt(c, row - 1, 0.65, CYAN);
-              if (hash(c * 2.3 + row * 9.1 + tk) < 0.25) heatAt(c, row - 2, 0.4, VIOLET);
+              if (hash(c * 3.1 + row * 7.7 + tk) < 0.6) heatAt(c, row, 0.95, (c + row) % 4 === 0 ? IVORY : EMERALD);
+              if (hash(c * 5.3 + row * 2.9 + tk) < 0.45) heatAt(c, row - 1, 0.65, EMERALD);
+              if (hash(c * 2.3 + row * 9.1 + tk) < 0.25) heatAt(c, row - 2, 0.4, IVORY);
             }
           }
         }
@@ -3159,11 +3253,12 @@
             const c = Math.floor(Math.random() * cols);
             const r = Math.floor(Math.random() * rows);
             const near = Math.hypot((c - cx) / cols, (r - cy) / rows) < 0.4;
-            if (near || Math.random() < 0.3) heatAt(c, r, 1, Math.random() < 0.3 ? GOLD : Math.floor(CYAN + Math.random() * (MAGENTA - CYAN)));
+            if (near || Math.random() < 0.3) heatAt(c, r, 1, Math.random() < 0.3 ? GOLD : Math.floor(EMERALD + Math.random() * (BRASS - EMERALD)));
           }
         }
 
         // --- packets
+        heads.length = 0;
         for (let n = 0; n < packets.length; n += 1) {
           const p = packets[n];
           if (p.wait > 0) {
@@ -3172,6 +3267,13 @@
             continue;
           }
           p.pos += p.speed * dt;
+          if (p.pos > 0) {
+            heads.push({
+              c: p.vertical ? p.lane : Math.floor(p.pos),
+              r: p.vertical ? Math.floor(p.pos) : p.lane,
+              v: p.vertical,
+            });
+          }
           for (let s = 0; s < p.tail; s += 1) {
             const q = Math.floor(p.pos) - s;
             const v = 1 - s / p.tail;
@@ -3199,7 +3301,7 @@
           for (let dy = -2; dy <= 2; dy += 1) {
             for (let dx = -2; dx <= 2; dx += 1) {
               const d = Math.hypot(dx, dy);
-              if (d <= 2.3) heatAt(pc + dx, pr + dy, d < 0.5 ? 1 : 0.8 - d * 0.22, (hb + Math.floor(d * 3)) % HUE_N);
+              if (d <= 2.3) heatAt(pc + dx, pr + dy, d < 0.5 ? 1 : 0.8 - d * 0.22, wrapHue(hb + Math.floor(d * 3)));
             }
           }
           const moved = Math.hypot(pointer.x - lastEmit.x, pointer.y - lastEmit.y);
@@ -3214,7 +3316,7 @@
                 life: 0.5 + Math.random() * 0.6,
                 max: 1.1,
                 size: Math.random() < 0.25 ? 4 : 3,
-                hue: Math.random() < 0.2 ? GOLD : Math.floor(CYAN + Math.random() * (MAGENTA - CYAN)),
+                hue: Math.random() < 0.2 ? GOLD : Math.floor(EMERALD + Math.random() * (BRASS - EMERALD)),
               });
             }
             lastEmit = { x: pointer.x, y: pointer.y };
@@ -3254,7 +3356,35 @@
 
         drawLens(t, cw, ch);
 
+        // Dark strips behind the scrolling binary tickers
+        ctx.fillStyle = "rgba(4,10,7,0.45)";
+        ctx.fillRect(0, 2, W, GH + 4);
+        ctx.fillRect(0, H - GH - 6, W, GH + 4);
+        ctx.fillStyle = "rgba(224,195,108,0.28)";
+        ctx.fillRect(0, GH + 6, W, 1);
+        ctx.fillRect(0, H - GH - 7, W, 1);
+
         ctx.globalCompositeOperation = "lighter"; // additive hologram glow
+
+        // Binary rain: ivory head, brass LSB bits, emerald body
+        ctx.globalAlpha = 0.8;
+        const gOff = (W - gcols * GX) / 2 + 1;
+        for (let n = 0; n < streams.length; n += 1) {
+          const st = streams[n];
+          const head = Math.floor(st.y);
+          const gxp = st.gc * GX + gOff;
+          for (let k = 0; k < st.len; k += 1) {
+            const row = head - k;
+            if (row < 0 || row >= grows) continue;
+            if (k === 0) {
+              glyph(2, 5, Math.random() < 0.5 ? 0 : 1, gxp, row * GY);
+            } else {
+              const idx = st.gc * 11 + row;
+              glyph((idx & 7) === 7 ? 0 : 1, lvlOf(0.75 * (1 - k / st.len) + 0.1), bitAt(idx), gxp, row * GY);
+            }
+          }
+        }
+        ctx.globalAlpha = 1;
 
         // Iridescent sheen band sweeping diagonally across the whole plate
         for (let n = 0; n < bandCells.length; n += 1) {
@@ -3264,7 +3394,7 @@
           const sv = (((c + r * 0.8 - t * 16) % 90) + 90) % 90;
           if (sv >= 11) continue;
           const bnd = 1 - sv / 11;
-          const hh = clamp(Math.round(CYAN + (1 - bnd) * (MAGENTA - CYAN) * 0.8), 0, HUE_N - 1);
+          const hh = clamp(Math.round(EMERALD + (1 - bnd) * (BRASS - EMERALD) * 0.8), 0, HUE_N - 1);
           ctx.fillStyle = palette[hh][lvlOf(0.15 + bnd * 0.6)];
           ctx.fillRect(Math.round(c * cw), Math.round(r * ch), Math.ceil(cw) - 1, Math.ceil(ch) - 1);
         }
@@ -3294,7 +3424,7 @@
               ox = (dx / d) * push;
               oy = (dy / d) * push;
               a += f * 0.7 * infl;
-              if (f > 0.04) hh = (((Math.floor(d * 0.18 - t * 9) % HUE_N) + HUE_N) % HUE_N);
+              if (f > 0.04) hh = wrapHue(d * 0.18 - t * 9);
             }
           }
           if (glitch && cell.r >= glitch.row && cell.r < glitch.row + glitch.h) ox += glitch.shift * cw;
@@ -3324,12 +3454,67 @@
           ctx.fillRect(x, y, pw, ph);
           if (q >= 1) {
             // chromatic aberration + bright core on hot pixels
-            ctx.fillStyle = "rgba(255,70,150,0.55)";
+            ctx.fillStyle = "rgba(86,176,128,0.6)";
             ctx.fillRect(x - 1, y, pw, ph);
-            ctx.fillStyle = "rgba(70,225,255,0.55)";
+            ctx.fillStyle = "rgba(224,195,108,0.6)";
             ctx.fillRect(x + 1, y, pw, ph);
-            ctx.fillStyle = "rgba(255,255,255,0.85)";
+            ctx.fillStyle = "rgba(255,250,235,0.88)";
             ctx.fillRect(x + 1, y + 1, Math.max(1, pw - 2), Math.max(1, ph - 2));
+          }
+        }
+
+        // Cursor "decrypt" cloud: scrambled digits settle into the hidden message near the pointer
+        if (infl > 0.05) {
+          const Rg = W * 0.15;
+          const gc0 = Math.max(0, Math.floor((ps.x - Rg - gOff) / GX));
+          const gc1 = Math.min(gcols - 1, Math.floor((ps.x + Rg - gOff) / GX));
+          const gr0 = Math.max(0, Math.floor((ps.y - Rg) / GY));
+          const gr1 = Math.min(grows - 1, Math.floor((ps.y + Rg) / GY));
+          const tk = Math.floor(t * 14);
+          for (let r = gr0; r <= gr1; r += 1) {
+            for (let c = gc0; c <= gc1; c += 1) {
+              const gxp = c * GX + gOff;
+              const gyp = r * GY;
+              const f = 1 - Math.hypot(gxp + GX / 2 - ps.x, gyp + GY / 2 - ps.y) / Rg;
+              if (f <= 0.03) continue;
+              if (f > 0.5) {
+                glyph(((c + r) & 7) === 7 ? 2 : 0, lvlOf(f * infl * 1.15), bitAt(r * gcols + c), gxp, gyp);
+              } else {
+                glyph(1, lvlOf(f * infl * 1.6), hash(c * 7.3 + r * 3.1 + tk) < 0.5 ? 0 : 1, gxp, gyp);
+              }
+            }
+          }
+        }
+
+        // Digits riding on the data packets
+        for (let n = 0; n < heads.length; n += 1) {
+          const hd = heads[n];
+          if (hd.c < 0 || hd.r < 0 || hd.c >= cols || hd.r >= rows) continue;
+          const hx = hd.c * cw + cw / 2 - GW / 2;
+          const hy = hd.r * ch + ch / 2 - GH / 2;
+          glyph(2, 5, Math.random() < 0.5 ? 0 : 1, hx, hy);
+          glyph(0, 3, Math.random() < 0.5 ? 0 : 1, hx - (hd.v ? 0 : cw * 1.5), hy - (hd.v ? ch * 1.5 : 0));
+        }
+
+        // Scrolling binary tickers: the last bit of every byte (the LSB) is brass
+        const BW = 8;
+        const byteW = 9 * BW;
+        const rowW = byteBits.length * byteW;
+        const scroll = (t * 26) % rowW;
+        for (let line = 0; line < 2; line += 1) {
+          const base = line === 0 ? -scroll : scroll - rowW;
+          const gyp = line === 0 ? 4 : H - GH - 4;
+          for (let rep = 0; rep < 2; rep += 1) {
+            for (let k = 0; k < byteBits.length; k += 1) {
+              const bx = base + k * byteW + rep * rowW;
+              if (bx > W || bx + byteW < 0) continue;
+              for (let b = 0; b < 8; b += 1) {
+                const x = bx + b * BW;
+                if (x < -GW || x > W) continue;
+                if (b === 7) glyph(0, 5, byteBits[k][b], x, gyp);
+                else glyph(2, 2, byteBits[k][b], x, gyp);
+              }
+            }
           }
         }
 
@@ -3356,8 +3541,8 @@
               );
             }
           };
-          ring(22, cw * 7, t * 1.4, CYAN);
-          ring(12, cw * 3.8, -t * 2.2, MAGENTA);
+          ring(22, cw * 7, t * 1.4, EMERALD);
+          ring(12, cw * 3.8, -t * 2.2, BRASS);
           ctx.fillStyle = palette[GOLD][lv];
           for (let k = 0; k < 4; k += 1) {
             const ang = (k * TAU) / 4 + Math.PI / 4;
@@ -3376,7 +3561,7 @@
 
         // Interference bar during a glitch
         if (glitch) {
-          ctx.fillStyle = "rgba(90,230,255,0.07)";
+          ctx.fillStyle = "rgba(224,195,108,0.07)";
           ctx.fillRect(0, glitch.row * ch, W, glitch.h * ch);
         }
 
