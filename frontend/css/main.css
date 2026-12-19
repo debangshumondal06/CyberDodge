@@ -30,8 +30,9 @@
 @import url("./sections/results.css");
 @import url("./sections/contact.css");
 
-/* Per-section photographic backgrounds + scroll / text animations */
+/* Per-section photographic backgrounds + card optical enhancements + animations */
 @import url("./backgrounds.css");
+@import url("./components/card-enhancements.css");
 @import url("./animations.css");
 
 /* Helpers & responsive adaptations */

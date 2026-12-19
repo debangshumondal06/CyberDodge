@@ -61,8 +61,7 @@
 
   // Headlines that animate word by word, and their start delay (ms)
   var SPLITS = [
-    [".hero-title", 250],
-    [".section-title", 80]
+    [".hero-title", 250]
   ];
 
   /* ------------------------------------------------------------------ */
@@ -170,6 +169,113 @@
       }
     }
     window.setTimeout(tick, startDelay);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Repeating typewriter for every .section-title (replays each view)   */
+  /* ------------------------------------------------------------------ */
+
+  function setupSectionHeadingTyping() {
+    var headings = $all(".section-title");
+    if (!headings.length) return;
+
+    headings.forEach(function (el) {
+      var full = el.textContent.replace(/\s+/g, " ").trim();
+      if (!full) return;
+
+      // Screen readers always see the intact heading; the hidden sizer reserves
+      // exact wrapped height at every viewport width to avoid layout shift.
+      var sr = document.createElement("span");
+      sr.className = "visually-hidden";
+      sr.textContent = full;
+
+      var sizer = document.createElement("span");
+      sizer.className = "sp-type-sizer";
+      sizer.setAttribute("aria-hidden", "true");
+      sizer.textContent = full;
+
+      var live = document.createElement("span");
+      live.className = "sp-type-live";
+      live.setAttribute("aria-hidden", "true");
+
+      el.textContent = "";
+      el.appendChild(sr);
+      el.appendChild(sizer);
+      el.appendChild(live);
+      el.classList.add("sp-type-heading");
+
+      var baseStep = Math.max(28, Math.min(58, 1280 / full.length));
+      var timerId = 0;
+      var caretTimerId = 0;
+      var active = false;
+
+      function clearTimers() {
+        if (timerId) {
+          window.clearTimeout(timerId);
+          timerId = 0;
+        }
+        if (caretTimerId) {
+          window.clearTimeout(caretTimerId);
+          caretTimerId = 0;
+        }
+      }
+
+      function resetHeading() {
+        clearTimers();
+        active = false;
+        live.textContent = "";
+        el.classList.remove("is-typing", "is-typed", "is-caret-done");
+      }
+
+      function startTyping() {
+        clearTimers();
+        active = true;
+        live.textContent = "";
+        el.classList.remove("is-typed", "is-caret-done");
+        el.classList.add("is-typing");
+
+        var i = 0;
+        function tick() {
+          if (!active) return;
+          i += 1;
+          live.textContent = full.slice(0, i);
+          if (i < full.length) {
+            var ch = full.charAt(i - 1);
+            var pause = ch === " " || ch === "&" || ch === "—" ? 22 : 0;
+            timerId = window.setTimeout(tick, baseStep + pause);
+          } else {
+            timerId = 0;
+            el.classList.remove("is-typing");
+            el.classList.add("is-typed");
+            caretTimerId = window.setTimeout(function () {
+              caretTimerId = 0;
+              if (active) {
+                el.classList.add("is-caret-done");
+              }
+            }, 1800);
+          }
+        }
+
+        timerId = window.setTimeout(tick, 140);
+      }
+
+      var observer = new IntersectionObserver(
+        function (entries) {
+          entries.forEach(function (entry) {
+            if (!entry.isIntersecting) {
+              if (active || live.textContent) resetHeading();
+              return;
+            }
+            if (entry.intersectionRatio >= 0.2 && !active) {
+              startTyping();
+            }
+          });
+        },
+        { threshold: [0, 0.2], rootMargin: "0px 0px -4% 0px" }
+      );
+
+      observer.observe(el);
+    });
   }
 
   /* ------------------------------------------------------------------ */
@@ -304,6 +410,142 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* Interactive card optics (cursor spotlight + subtle 3D tilt)         */
+  /* ------------------------------------------------------------------ */
+
+  var SPOTLIGHT_SEL =
+    ".card, .pipeline-step, .reverse-node, .hide-step-card, .metric-card, .results-empty, .recovered-vault, .contact-cta-strip";
+
+  var TILT_LIMITS = [
+    [".metric-card", 3.6],
+    [".pipeline-step", 3.0],
+    [".hide-step-card", 3.0],
+    [".reverse-node", 2.8],
+    [".contact-grid > .card", 1.8],
+    [".results-empty", 1.4]
+  ];
+
+  var GLINT_SEL = ".card, .pipeline-step, .reverse-node, .contact-cta-strip";
+
+  function tiltLimitFor(el) {
+    for (var i = 0; i < TILT_LIMITS.length; i++) {
+      if (el.matches && el.matches(TILT_LIMITS[i][0])) return TILT_LIMITS[i][1];
+    }
+    return 0;
+  }
+
+  function bindCardOptics(el) {
+    if (!el || el.dataset.spOptics === "1") return;
+    el.dataset.spOptics = "1";
+
+    var maxTilt = tiltLimitFor(el);
+    var rafId = 0;
+    var lastX = 0;
+    var lastY = 0;
+
+    function apply() {
+      rafId = 0;
+      var rect = el.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      var px = Math.min(1, Math.max(0, (lastX - rect.left) / rect.width));
+      var py = Math.min(1, Math.max(0, (lastY - rect.top) / rect.height));
+      el.style.setProperty("--card-mx", (px * 100).toFixed(1) + "%");
+      el.style.setProperty("--card-my", (py * 100).toFixed(1) + "%");
+      if (maxTilt > 0) {
+        var rx = (0.5 - py) * maxTilt * 2;
+        var ry = (px - 0.5) * maxTilt * 2;
+        el.style.setProperty("--card-rx", rx.toFixed(2) + "deg");
+        el.style.setProperty("--card-ry", ry.toFixed(2) + "deg");
+      }
+    }
+
+    el.addEventListener(
+      "pointermove",
+      function (e) {
+        if (e.pointerType && e.pointerType !== "mouse" && e.pointerType !== "pen") return;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        if (!rafId) rafId = window.requestAnimationFrame(apply);
+      },
+      { passive: true }
+    );
+
+    el.addEventListener(
+      "pointerleave",
+      function () {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        el.style.removeProperty("--card-rx");
+        el.style.removeProperty("--card-ry");
+        el.style.removeProperty("--card-mx");
+        el.style.removeProperty("--card-my");
+      },
+      { passive: true }
+    );
+  }
+
+  function setupCardOptics() {
+    var finePointer =
+      window.matchMedia && window.matchMedia("(pointer: fine)").matches;
+
+    if (finePointer) {
+      $all(SPOTLIGHT_SEL).forEach(bindCardOptics);
+    }
+
+    // One-shot sheen sweep as cards scroll into view
+    var glintTargets = $all(GLINT_SEL);
+    if (glintTargets.length && hasIO) {
+      var glintIO = new IntersectionObserver(
+        function (entries) {
+          entries.forEach(function (entry) {
+            if (!entry.isIntersecting) return;
+            var el = entry.target;
+            glintIO.unobserve(el);
+            window.setTimeout(function () {
+              el.classList.add("sp-card-glint");
+              window.setTimeout(function () {
+                el.classList.remove("sp-card-glint");
+              }, 1450);
+            }, 420);
+          });
+        },
+        { threshold: 0.25 }
+      );
+      glintTargets.forEach(function (el) {
+        glintIO.observe(el);
+      });
+    }
+  }
+
+  function setupMetricCardObserver() {
+    var grid = document.getElementById("results-metrics-grid");
+    if (!grid || !("MutationObserver" in window)) return;
+
+    var finePointer =
+      window.matchMedia && window.matchMedia("(pointer: fine)").matches;
+
+    function enhanceCards() {
+      $all(".metric-card", grid).forEach(function (card, idx) {
+        if (card.dataset.spMetricBound === "1") return;
+        card.dataset.spMetricBound = "1";
+        card.style.setProperty("--sp-delay", idx * 90 + "ms");
+        card.classList.add("sp-metric-enter");
+        if (finePointer) bindCardOptics(card);
+        window.setTimeout(function () {
+          card.classList.remove("sp-metric-enter");
+          card.style.removeProperty("--sp-delay");
+        }, idx * 90 + 900);
+      });
+    }
+
+    var mo = new MutationObserver(enhanceCards);
+    mo.observe(grid, { childList: true });
+    enhanceCards();
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Init                                                                */
   /* ------------------------------------------------------------------ */
 
@@ -346,12 +588,17 @@
     pending = $all("[data-anim], .sp-split, .section-header-row.sp-rule");
     setupObserver();
 
-    // 4. Hero typewriter
+    // 4. Hero typewriter + repeating section heading typewriter
     var eyebrow = document.querySelector(".hero-section .eyebrow");
     if (eyebrow) typewriter(eyebrow, 350);
+    setupSectionHeadingTyping();
 
     // 5. Progress bar + parallax
     setupScrollEffects();
+
+    // 6. Interactive card optics & staggered dynamic metric reveals
+    setupCardOptics();
+    setupMetricCardObserver();
   }
 
   if (document.readyState === "loading") {
