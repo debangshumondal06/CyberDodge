@@ -5,6 +5,36 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SecurePixel · Secure Image Steganography (CV-P03-021)</title>
+  <script>
+    (function () {
+      var KEY = "sp_auth_session_v1";
+      var PREFIX = "sp_auth_session::";
+      var raw = null;
+      try { raw = window.sessionStorage.getItem(KEY) || window.localStorage.getItem(KEY); } catch (e) {}
+      if (!raw) {
+        try {
+          if (typeof window.name === "string" && window.name.indexOf(PREFIX) === 0) {
+            raw = window.name.slice(PREFIX.length);
+            window.sessionStorage.setItem(KEY, raw);
+          }
+        } catch (e) {}
+      }
+      var session = null;
+      if (raw) {
+        try {
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.memberId === "string" && parsed.memberId.trim()) {
+            session = parsed;
+          }
+        } catch (e) {}
+      }
+      if (!session) {
+        window.location.replace("../login.html");
+        return;
+      }
+      window.__SECUREPIXEL_SESSION__ = session;
+    })();
+  </script>
   <meta name="description"
     content="SecurePixel (CV-P03-021): an educational prototype interface for AES-256-GCM encryption and OpenCV adaptive-LSB image steganography." />
   <link rel="icon" type="image/jpeg" href="./assets/securepixel-logo.jpeg" />
@@ -111,6 +141,12 @@
                 <span class="api-pill-text">Checking</span>
               </button>
 
+              <button type="button" class="header-api-pill header-api-pill--desktop" data-signout-btn
+                title="Signed-in Member ID — click to sign out" style="border-color: rgba(224,195,108,0.4); color: var(--brass-pale);">
+                <span class="mono" data-session-member-id>MEMBER</span>
+                <span aria-hidden="true" style="opacity:0.65;">· Exit</span>
+              </button>
+
               <button type="button" class="btn btn--brass btn--sm header-cta" data-scroll-target="hide">
                 <span>Launch demo</span>
                 <span aria-hidden="true">→</span>
@@ -176,6 +212,9 @@
           <button type="button" class="header-api-pill" data-api-status-pill data-state="checking">
             <span class="status-glyph" aria-hidden="true"></span>
             <span class="api-pill-text">API Checking</span>
+          </button>
+          <button type="button" class="btn btn--secondary" data-signout-btn>
+            <span>Sign out (<span data-session-member-id>MEMBER</span>)</span>
           </button>
           <button type="button" class="btn btn--brass" data-scroll-target="hide">Launch demo</button>
           <button type="button" class="link-action" data-open-privacy>Privacy &amp; help</button>
@@ -1308,6 +1347,28 @@
   <!-- The assistant is intentionally local-only: load its pure logic before its UI. -->
   <script src="./js/assistant-engine.js" defer></script>
   <script src="./js/assistant.js" defer></script>
+  <script>
+    (function () {
+      var session = window.__SECUREPIXEL_SESSION__;
+      if (session && session.memberId) {
+        document.querySelectorAll("[data-session-member-id]").forEach(function (el) {
+          el.textContent = session.memberId;
+        });
+      }
+      document.querySelectorAll("[data-signout-btn]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          try { window.sessionStorage.removeItem("sp_auth_session_v1"); } catch (e) {}
+          try { window.localStorage.removeItem("sp_auth_session_v1"); } catch (e) {}
+          try {
+            if (typeof window.name === "string" && window.name.indexOf("sp_auth_session::") === 0) {
+              window.name = "";
+            }
+          } catch (e) {}
+          window.location.replace("../login.html?logout=1");
+        });
+      });
+    })();
+  </script>
 </body>
 
 </html>
