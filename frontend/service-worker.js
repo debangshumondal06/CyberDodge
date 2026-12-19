@@ -1,4 +1,4 @@
-const CACHE_NAME = 'securepixel-shell-v2-logo';
+const CACHE_NAME = 'securepixel-shell-v3-assistant';
 const SHELL = [
   './', './index.html', './css/main.css', './css/assistant.css',
   './js/bundle.js', './js/animations.js', './js/assistant-engine.js', './js/assistant.js',

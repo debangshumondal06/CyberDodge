@@ -79,6 +79,16 @@
         return k + " is [hidden]";
       }
     },
+    {
+      label: "a password or secret",
+      ctx: true,
+      // "my password hunter2abc" (no "is"): hide only values that look like real secrets (4+ chars with a digit)
+      re: /\b(pass(?:word|phrase|code)|passwd|pwd|pin|otp|cvv|cvc|token)\s+["']?([^\s"',;]{4,})["']?/gi,
+      repl: function (m, k, val) {
+        if (!/\d/.test(val) || COMMON_VALUE.test(val) || /^\d{1,3}$/.test(val)) return null;
+        return k + " [hidden]";
+      }
+    },
     { label: "a secret key or token", re: /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g, repl: function () { return "[secret key]"; } },
     { label: "a secret key or token", re: /\b(?:sk|pk|rk)[-_][A-Za-z0-9_-]{16,}\b|\bAKIA[0-9A-Z]{16}\b|\bgh[pousr]_[A-Za-z0-9]{30,}\b|\bxox[baprs]-[A-Za-z0-9-]{10,}\b/g, repl: function () { return "[secret key]"; } },
     { label: "an email address", re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g, repl: function () { return "[email]"; } },
@@ -357,6 +367,21 @@
   e("unicode", ["emoji", "unicode", "utf", "language", "hindi", "bengali", "special characters", "non english"],
     "Messages are handled as UTF-8 text, so other languages and emoji work. Capacity is counted in bytes, and non-English characters and emoji use more bytes each, so they fill the image faster.",
     { more: ["What are the size limits?"] });
+
+  e("wrongpw", ["wrong password", "incorrect password", "wrong password recover", "wrong password extract", "password not working", "password doesnt work", "password rejected", "cant decrypt", "cannot decrypt", "decryption failed", "authentication failed", "tag mismatch"],
+    "If the password doesn't match the one used when hiding, extraction fails and **nothing is shown**. AES-256-GCM authenticates the data, so a wrong password is detected and rejected rather than producing garbage. Check the exact spelling, capitals and spaces. If it still fails, the image may have been edited, resized or re-saved, which can also break recovery.",
+    {
+      go: [["recover", "Open Recover"]], more: ["What can break recovery?", "Why is my password needed?"],
+      q: "What happens with a wrong password?"
+    });
+
+  e("imagecapacity", ["capacity image", "image capacity", "capacity my image", "how much text fit", "how much fit image", "how many characters", "how many words", "how much hide image", "will my message fit", "message too long", "message fit", "image hold"],
+    "How much text fits depends on the image: the backend measures your cover image and reports its estimated capacity after hiding. Bigger images, and ones with more texture and detail, hold more because SecurePixel's adaptive embedding can safely change more pixels there. If your message is too long, you'll get a friendly error. Try a shorter message or a larger cover image. Non-English text and emoji use more bytes per character.",
+    { go: [["hide", "Open Hide"]], more: ["What are the size limits?", "What do PSNR and SSIM mean?"], q: "How much text fits in my image?" });
+
+  e("install", ["install app", "install android", "android app", "add home screen", "home screen", "pwa", "mobile app", "install phone", "use phone", "use mobile", "on android", "on iphone", "on my phone", "offline use", "work offline"],
+    "SecurePixel is a web app with installable-app support (a manifest and a service worker), so on a phone you can open it in your browser and use the browser menu's **Install app** or **Add to Home screen** option when your browser offers it. The service worker only caches the page shell, never your images or API results. Hiding and recovering still need the backend running, so on a phone, open the address of the computer running the backend on your Wi-Fi.",
+    { more: ["How do I start the backend?", "What file types work?"], q: "Can I install SecurePixel on my phone?" });
 
   e("password", ["password", "passphrase", "forgot password", "lost password", "wrong password", "password rules", "password length"],
     "Use at least 8 characters. Your password is never stored, so if it's lost the message can't be recovered. A wrong password is rejected safely, with no partial output. Never reuse a password from your real accounts in a demo.",

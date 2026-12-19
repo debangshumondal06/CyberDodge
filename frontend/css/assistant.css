@@ -980,3 +980,295 @@
     animation: none !important;
   }
 }
+
+
+/* ==========================================================================
+   Terms gate, responsible-use banner, privacy notices & message variants
+   (these classes are created by js/assistant.js)
+   ========================================================================== */
+
+/* While the gate is up, only header + gate are shown; once accepted, only the chat is. */
+.sp-assist[data-gate="true"] .sp-assist-banner,
+.sp-assist[data-gate="true"] .sp-assist-log,
+.sp-assist[data-gate="true"] .sp-assist-chips,
+.sp-assist[data-gate="true"] .sp-assist-warn,
+.sp-assist[data-gate="true"] .sp-assist-form,
+.sp-assist[data-gate="true"] .sp-assist-note {
+  display: none;
+}
+
+.sp-assist[data-gate="false"] .sp-gate {
+  display: none;
+}
+
+/* ---------- Gate ---------------------------------------------------------- */
+
+.sp-gate {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.6rem;
+  padding: 0.9rem 1.15rem 1.05rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(199, 165, 66, 0.35) transparent;
+}
+
+.sp-gate-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 14px;
+  border: 1px solid rgba(199, 165, 66, 0.5);
+  background: rgba(199, 165, 66, 0.12);
+  color: var(--brass-bright);
+}
+
+.sp-gate-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.sp-gate-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  line-height: 1.1;
+  color: var(--text-on-dark);
+}
+
+.sp-gate-lead {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-on-dark-muted);
+}
+
+.sp-gate-lead strong {
+  color: var(--brass-bright);
+}
+
+.sp-gate-list {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sp-gate-list li {
+  position: relative;
+  padding-left: 1.05rem;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--text-on-dark-muted);
+}
+
+.sp-gate-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 6px;
+  height: 6px;
+  border-radius: 1px; /* pixel bullet */
+  background: var(--brass);
+}
+
+.sp-gate-list strong {
+  color: var(--text-on-dark);
+}
+
+.sp-gate-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--ink-border-strong);
+  border-radius: 12px;
+  background: rgba(244, 240, 230, 0.04);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-on-dark);
+  cursor: pointer;
+}
+
+.sp-gate-checkbox {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 0.1rem 0 0;
+  accent-color: var(--brass);
+  cursor: pointer;
+}
+
+.sp-gate-actions {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: auto;
+  padding-top: 0.25rem;
+}
+
+.sp-gate-btn {
+  position: relative;
+  flex: 1;
+  min-height: 44px;
+  padding: 0.65rem 1rem;
+  border: 1px solid rgba(239, 224, 174, 0.7);
+  border-radius: 999px;
+  background: linear-gradient(150deg, var(--brass-bright), var(--brass));
+  color: var(--ink-deep);
+  font: 700 0.85rem/1 var(--font-sans);
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform var(--dur-base) var(--ease-spring), opacity 160ms ease, box-shadow 160ms ease;
+}
+
+.sp-gate-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px -10px rgba(224, 195, 108, 0.6);
+}
+
+.sp-gate-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.sp-gate-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.sp-gate-btn--ghost {
+  flex: 0 0 auto;
+  border-color: var(--ink-border-strong);
+  background: rgba(244, 240, 230, 0.05);
+  color: var(--text-on-dark-muted);
+}
+
+.sp-gate-btn:focus-visible,
+.sp-gate-checkbox:focus-visible,
+.sp-assist-banner:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-dark);
+}
+
+/* ---------- Responsible-use banner ---------------------------------------- */
+
+.sp-assist-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex: 0 0 auto;
+  width: 100%;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-bottom: 1px solid var(--ink-border);
+  background: rgba(199, 165, 66, 0.08);
+  color: var(--text-on-dark-muted);
+  font: 500 0.68rem/1.35 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+
+.sp-assist-banner:hover {
+  background: rgba(199, 165, 66, 0.14);
+}
+
+.sp-assist-banner svg {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  color: var(--brass-bright);
+}
+
+.sp-assist-banner strong {
+  color: var(--brass-bright);
+}
+
+/* ---------- Live personal-data warning ------------------------------------ */
+
+.sp-assist-warn {
+  flex: 0 0 auto;
+  margin: 0 0.8rem 0.4rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid rgba(239, 202, 119, 0.45);
+  border-radius: 10px;
+  background: rgba(239, 202, 119, 0.1);
+  color: var(--warning-on-dark);
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.sp-assist-warn[hidden] {
+  display: none;
+}
+
+/* ---------- Message extras ------------------------------------------------ */
+
+.sp-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid rgba(199, 165, 66, 0.3);
+  border-radius: 10px;
+  background: rgba(199, 165, 66, 0.08);
+  color: var(--text-on-dark-muted);
+  font-size: 0.7rem;
+  line-height: 1.4;
+}
+
+.sp-notice svg {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+  color: var(--brass-bright);
+}
+
+.sp-redacted {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  align-self: flex-end;
+  font-size: 0.66rem;
+  color: var(--text-on-dark-subtle);
+}
+
+.sp-redacted svg {
+  width: 12px;
+  height: 12px;
+  color: var(--brass);
+}
+
+.sp-remind {
+  margin: 0;
+  padding: 0 0.2rem;
+  font-size: 0.68rem;
+  line-height: 1.4;
+  font-style: italic;
+  color: var(--text-on-dark-subtle);
+}
+
+.sp-msg--refusal .sp-bubble {
+  border-color: rgba(245, 160, 155, 0.45);
+  background: linear-gradient(155deg, rgba(70, 28, 26, 0.55), rgba(24, 14, 13, 0.9));
+}
+
+.sp-msg--care .sp-bubble {
+  border-color: rgba(132, 216, 166, 0.45);
+  background: linear-gradient(155deg, rgba(24, 70, 44, 0.55), rgba(12, 24, 17, 0.9));
+}
+
+.sp-msg--refusal .sp-bubble strong { color: var(--error-on-dark); }
+.sp-msg--care .sp-bubble strong { color: var(--success-on-dark); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-gate-btn { transition: none; }
+}
