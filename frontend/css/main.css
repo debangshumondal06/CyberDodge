@@ -30,6 +30,10 @@
 @import url("./sections/results.css");
 @import url("./sections/contact.css");
 
+/* Per-section photographic backgrounds + scroll / text animations */
+@import url("./backgrounds.css");
+@import url("./animations.css");
+
 /* Helpers & responsive adaptations */
 @import url("./utilities.css");
 @import url("./responsive.css");

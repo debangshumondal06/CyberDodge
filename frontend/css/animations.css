@@ -1,0 +1,201 @@
+/* ==========================================================================
+   SecurePixel — Scroll & text animations
+   Driven by js/animations.js. Everything here is progressive enhancement:
+   nothing is hidden unless the script has run (html.sp-anim-ready), and all
+   motion is switched off for prefers-reduced-motion.
+
+   Entrance animations use the individual `translate` / `scale` properties
+   (not `transform`) so they never fight the hover transforms on cards/buttons.
+   ========================================================================== */
+
+/* ---------- Scroll entrances ------------------------------------------- */
+
+.sp-anim-ready [data-anim]:not(.sp-in) {
+  opacity: 0;
+}
+
+.sp-anim-ready [data-anim].sp-in {
+  animation-duration: var(--sp-dur, 900ms);
+  animation-delay: var(--sp-delay, 0ms);
+  animation-timing-function: var(--ease-editorial);
+  animation-fill-mode: both;
+}
+
+.sp-anim-ready [data-anim="fade-up"].sp-in    { animation-name: sp-fade-up; }
+.sp-anim-ready [data-anim="fade-right"].sp-in { animation-name: sp-fade-right; }
+.sp-anim-ready [data-anim="fade-left"].sp-in  { animation-name: sp-fade-left; }
+.sp-anim-ready [data-anim="zoom-in"].sp-in    { animation-name: sp-zoom-in; }
+.sp-anim-ready [data-anim="fade"].sp-in       { animation-name: sp-fade; }
+
+@keyframes sp-fade-up {
+  from { opacity: 0; translate: 0 28px; }
+  to   { opacity: 1; translate: 0 0; }
+}
+
+@keyframes sp-fade-right {
+  from { opacity: 0; translate: -34px 0; }
+  to   { opacity: 1; translate: 0 0; }
+}
+
+@keyframes sp-fade-left {
+  from { opacity: 0; translate: 34px 0; }
+  to   { opacity: 1; translate: 0 0; }
+}
+
+@keyframes sp-zoom-in {
+  from { opacity: 0; scale: 0.94; translate: 0 18px; }
+  to   { opacity: 1; scale: 1; translate: 0 0; }
+}
+
+@keyframes sp-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* Elements the visitor has already scrolled past (e.g. after a deep link)
+   appear instantly instead of animating off-screen. */
+.sp-anim-ready .sp-instant,
+.sp-anim-ready .sp-instant .sp-word {
+  animation: none !important;
+  opacity: 1 !important;
+  translate: none !important;
+  scale: none !important;
+  filter: none !important;
+}
+
+/* ---------- Headline word-by-word reveal -------------------------------- */
+
+.sp-word {
+  display: inline-block;
+}
+
+.sp-anim-ready .sp-split:not(.sp-in) .sp-word {
+  opacity: 0;
+}
+
+.sp-anim-ready .sp-split.sp-in .sp-word {
+  animation: sp-word-rise 900ms var(--ease-editorial) both;
+  animation-delay: calc(var(--sp-delay, 0ms) + var(--i, 0) * 75ms);
+}
+
+@keyframes sp-word-rise {
+  from { opacity: 0; translate: 0 0.55em; filter: blur(8px); }
+  60%  { filter: blur(0); }
+  to   { opacity: 1; translate: 0 0; filter: blur(0); }
+}
+
+/* The hero headline's gradient <em> relies on background-clip:text, which
+   breaks when children are animated. Move the gradient onto each word. */
+.hero-title em.sp-em {
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
+}
+
+.hero-title em.sp-em .sp-word {
+  background: linear-gradient(125deg, var(--brass-pale) 0%, var(--brass-bright) 48%, var(--brass) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-right: 0.06em; /* italic overhang would otherwise be clipped */
+  margin-right: -0.06em;
+}
+
+/* ---------- Typewriter eyebrow ------------------------------------------ */
+
+.sp-typing::after {
+  content: "";
+  display: inline-block;
+  width: 0.55ch;
+  height: 1.05em;
+  margin-left: 0.25ch;
+  vertical-align: -0.14em;
+  background: var(--brass-bright);
+  animation: sp-caret 0.9s steps(1) infinite;
+}
+
+@keyframes sp-caret {
+  0%, 49%  { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+/* ---------- Header rule that draws itself under each section title ------- */
+
+.sp-anim-ready .section-header-row.sp-rule::after {
+  width: 0;
+  transition: width 1100ms var(--ease-editorial) 350ms;
+}
+
+.sp-anim-ready .section-header-row.sp-rule.sp-in::after {
+  width: 96px;
+}
+
+/* ---------- Scroll progress bar ----------------------------------------- */
+
+.sp-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  z-index: calc(var(--z-header) + 5);
+  pointer-events: none;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--sp-progress, 0));
+  background: linear-gradient(90deg, var(--brass-muted), var(--brass-bright) 70%, var(--brass-pale));
+  box-shadow: 0 0 12px rgba(224, 195, 108, 0.55);
+}
+
+/* ---------- Hero parallax (JS sets --sp-py on the frame) ---------------- */
+
+.hero-visual-frame {
+  transform: translate3d(0, var(--sp-py, 0px), 0);
+}
+
+/* Gentle, slow float on the hero specimen plate once it has arrived */
+.sp-anim-ready .hero-plate {
+  animation: sp-plate-float 9s ease-in-out infinite;
+}
+
+@keyframes sp-plate-float {
+  0%, 100% { translate: 0 0; }
+  50%      { translate: 0 -7px; }
+}
+
+/* Pulsing arrows in the Encrypt → Embed → Recover cue */
+.sp-anim-ready .hero-cue-arrow {
+  display: inline-block;
+  animation: sp-nudge 2.2s ease-in-out infinite;
+}
+
+.sp-anim-ready .hero-cue-arrow:nth-of-type(2) {
+  animation-delay: 0.35s;
+}
+
+@keyframes sp-nudge {
+  0%, 100% { translate: 0 0; opacity: 0.7; }
+  50%      { translate: 4px 0; opacity: 1; }
+}
+
+/* ---------- Reduced motion: show everything, move nothing --------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-anim-ready [data-anim]:not(.sp-in),
+  .sp-anim-ready .sp-split:not(.sp-in) .sp-word {
+    opacity: 1 !important;
+  }
+
+  .sp-anim-ready .section-header-row.sp-rule::after {
+    width: 96px;
+    transition: none;
+  }
+
+  .sp-progress,
+  .sp-typing::after {
+    display: none;
+  }
+
+  .hero-visual-frame {
+    transform: none;
+  }
+}

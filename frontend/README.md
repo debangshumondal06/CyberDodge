@@ -36,6 +36,8 @@ frontend/
 │   └── images/preview-placeholder.svg
 ├── css/
 │   ├── main.css
+│   ├── backgrounds.css  (per-section photo backgrounds)
+│   ├── animations.css   (scroll + text animations)
 │   ├── tokens.css
 │   ├── reset.css
 │   ├── typography.css
@@ -47,6 +49,7 @@ frontend/
 ├── js/
 │   ├── bundle.js       (classic non-module bundle loaded by index.html for file:// & HTTP)
 │   ├── app.js
+│   ├── animations.js    (classic script: scroll reveals, word/typewriter text effects)
 │   ├── config.js
 │   ├── state/
 │   ├── services/
@@ -56,6 +59,11 @@ frontend/
 │   └── mocks/
 └── README.md
 ```
+
+## Backgrounds & animations
+
+- **Section backgrounds:** each section starts with a `<div class="section-bg section-bg--NAME">`. The image for each section is set in `css/backgrounds.css` (`home.png` → Home, `howitworks.png` → How it works, `hide.png` → Hide, `recover.png` → Recover, `resultandquality.png` → Results, `contactus.png` → Project). Optimised WebP copies live in `assets/images/backgrounds/` and are what the page loads; the original PNGs are kept as a fallback. To swap a picture, replace the matching file (and re-export the WebP) or change `--bg-img` in `backgrounds.css`. Adjust `--bg-scrim` to make a section lighter or darker.
+- **Animations:** `js/animations.js` animates elements automatically (see the `SINGLES`, `GROUPS` and `SPLITS` lists at the top of the file). To animate anything else add `data-anim="fade-up"` (also `fade-left`, `fade-right`, `zoom-in`, `fade`) and optionally `data-anim-delay="200"` (ms). All motion is disabled for visitors who prefer reduced motion.
 
 ## Opening & running locally
 

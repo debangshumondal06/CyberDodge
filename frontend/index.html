@@ -17,6 +17,7 @@
     rel="stylesheet" />
 
   <link rel="stylesheet" href="./css/main.css" />
+  <link rel="preload" as="image" href="./assets/images/backgrounds/home.webp" type="image/webp" />
 </head>
 
 <body>
@@ -193,7 +194,8 @@
         <!-- ====================================================================
          SECTION 01 — HOME / HERO
          ==================================================================== -->
-        <section id="home" class="hero-section surface-dark" aria-labelledby="hero-heading">
+        <section id="home" class="hero-section surface-dark has-bg" aria-labelledby="hero-heading">
+        <div class="section-bg section-bg--home" aria-hidden="true"></div>
           <div class="container">
             <div class="hero-grid">
               <div class="hero-copy">
@@ -277,7 +279,8 @@
       <!-- ====================================================================
          SECTION 02 — HOW IT WORKS
          ==================================================================== -->
-      <section id="how-it-works" class="band surface-ivory" aria-labelledby="how-heading">
+      <section id="how-it-works" class="band surface-ivory has-bg has-bg--invert" aria-labelledby="how-heading">
+        <div class="section-bg section-bg--howitworks" aria-hidden="true"></div>
         <div class="container">
           <div class="section-header-row reveal">
             <div class="section-header">
@@ -289,7 +292,7 @@
                 or invulnerable.
               </p>
             </div>
-            <button type="button" class="btn btn--primary" data-select-mode="hide">
+            <button type="button" class="btn btn--brass" data-select-mode="hide">
               <span>Start a demo</span>
               <span aria-hidden="true">→</span>
             </button>
@@ -458,7 +461,8 @@
       <!-- ====================================================================
          SECTION 03 — HIDE A MESSAGE (GUIDED WORKFLOW)
          ==================================================================== -->
-      <section id="hide" class="band surface-stone" aria-labelledby="hide-heading">
+      <section id="hide" class="band surface-stone has-bg has-bg--invert" aria-labelledby="hide-heading">
+        <div class="section-bg section-bg--hide" aria-hidden="true"></div>
         <div class="container">
           <div class="section-header-row reveal">
             <div class="section-header">
@@ -698,7 +702,8 @@
       <!-- ====================================================================
          SECTION 04 — RECOVER A MESSAGE (SEPARATE MODE)
          ==================================================================== -->
-      <section id="recover" class="band recover-section surface-dark" aria-labelledby="recover-heading">
+      <section id="recover" class="band recover-section surface-dark has-bg" aria-labelledby="recover-heading">
+        <div class="section-bg section-bg--recover" aria-hidden="true"></div>
         <div class="container">
           <div class="section-header-row reveal">
             <div class="section-header">
@@ -895,7 +900,8 @@
       <!-- ====================================================================
          SECTION 05 — RESULTS & QUALITY
          ==================================================================== -->
-      <section id="results" class="band surface-ivory" aria-labelledby="results-heading">
+      <section id="results" class="band surface-ivory has-bg has-bg--invert" aria-labelledby="results-heading">
+        <div class="section-bg section-bg--resultandquality" aria-hidden="true"></div>
         <div class="container">
           <div class="section-header-row reveal">
             <div class="section-header">
@@ -1113,7 +1119,8 @@
       <!-- ====================================================================
          SECTION 06 — CONTACT / PROJECT INFO
          ==================================================================== -->
-      <section id="project" class="band surface-stone" aria-labelledby="project-heading">
+      <section id="project" class="band surface-stone has-bg has-bg--invert" aria-labelledby="project-heading">
+        <div class="section-bg section-bg--contactus" aria-hidden="true"></div>
         <div class="container">
           <div class="section-header reveal">
             <span class="section-index">Section 06 — Prototype Context &amp; Safety Boundary</span>
@@ -1297,6 +1304,7 @@
   <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="false"></div>
 
   <script src="./js/bundle.js" defer></script>
+  <script src="./js/animations.js" defer></script>
 </body>
 
 </html>
