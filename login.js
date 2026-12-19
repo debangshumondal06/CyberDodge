@@ -506,7 +506,7 @@
   /* ------------------------------------------------------------------------
      Mode Switcher (Existing Member | New Member)
      ------------------------------------------------------------------------ */
-  function setMode(mode) {
+  function setMode(mode, shouldFocus = true) {
     activeMode = mode === "new" ? "new" : "existing";
     modeSwitch.dataset.activeMode = activeMode;
     setBanner("", "");
@@ -527,15 +527,17 @@
       if (!regUserId.value.trim()) {
         regUserId.value = generateMemberId(cachedMembers.map((m) => m.memberId));
       }
-      window.requestAnimationFrame(() => regPassword.focus());
+      if (shouldFocus) window.requestAnimationFrame(() => regPassword.focus());
     } else {
       cardKicker.textContent = "Member Verification";
       cardTitle.textContent = "Sign In to SecurePixel";
       cardSubtitle.textContent = "Authenticate with your saved Member ID and password.";
-      window.requestAnimationFrame(() => {
-        if (loginUserId.value.trim()) loginPassword.focus();
-        else loginUserId.focus();
-      });
+      if (shouldFocus) {
+        window.requestAnimationFrame(() => {
+          if (loginUserId.value.trim()) loginPassword.focus();
+          else loginUserId.focus();
+        });
+      }
     }
   }
 
@@ -918,6 +920,255 @@
   });
 
   /* ------------------------------------------------------------------------
+     ULTRA-CINEMATIC BRAND INTRO CONTROLLER
+     Fade-in → Live Progress Hairline → Cross-Dissolve Fade-Out → Login Page
+     ------------------------------------------------------------------------ */
+  const introOverlay = document.getElementById("spIntroOverlay");
+  const introVideo = document.getElementById("spIntroVideo");
+  const introStartGate = document.getElementById("spIntroStartGate");
+  const introFallback = document.getElementById("spIntroFallback");
+  const introProgress = document.getElementById("spIntroProgress");
+  const introSkipBtn = document.getElementById("spIntroSkipBtn");
+  const replayIntroBtn = document.getElementById("replayIntroBtn");
+
+  let introClosing = false;
+  let introActive = false;
+  let introAwaitingGesture = false;
+  let introRafId = null;
+  let introFallbackTimer = null;
+
+  function clearIntroSafetyTimer() {
+    if (introFallbackTimer) {
+      window.clearTimeout(introFallbackTimer);
+      introFallbackTimer = null;
+    }
+  }
+
+  function focusActiveInputAfterIntro() {
+    window.setTimeout(() => {
+      if (activeMode === "new" && regPassword) regPassword.focus();
+      else if (loginUserId && loginUserId.value.trim() && loginPassword) loginPassword.focus();
+      else if (loginUserId) loginUserId.focus();
+    }, 320);
+  }
+
+  function finishIntro(skipInstant = false) {
+    if (introClosing) return;
+    introClosing = true;
+    introActive = false;
+    introAwaitingGesture = false;
+
+    if (introRafId) {
+      window.cancelAnimationFrame(introRafId);
+      introRafId = null;
+    }
+    clearIntroSafetyTimer();
+
+    if (introStartGate) introStartGate.hidden = true;
+
+    if (skipInstant) {
+      document.body.classList.remove("sp-intro-active", "sp-intro-exiting");
+      document.body.classList.add("sp-intro-done");
+      if (introOverlay) {
+        introOverlay.classList.remove("is-playing", "is-dipping", "is-leaving");
+        introOverlay.hidden = true;
+      }
+      if (introVideo) {
+        introVideo.pause();
+        introVideo.volume = 1;
+      }
+      focusActiveInputAfterIntro();
+      return;
+    }
+
+    if (introProgress) introProgress.style.width = "100%";
+
+    // Stage 1: Smooth velvet dip-to-obsidian over the final frame + audio taper (1.15s)
+    if (introOverlay) introOverlay.classList.add("is-dipping");
+
+    const fadeStartVol = introVideo ? introVideo.volume : 0;
+    const fadeStartTs = performance.now();
+    const audioFadeMs = 1050;
+    function rampAudioDown(now) {
+      if (!introVideo) return;
+      const ratio = Math.min(1, (now - fadeStartTs) / audioFadeMs);
+      introVideo.volume = Math.max(0, fadeStartVol * (1 - ratio));
+      if (ratio < 1 && !introVideo.paused) {
+        window.requestAnimationFrame(rampAudioDown);
+      }
+    }
+    if (introVideo && !introVideo.paused && fadeStartVol > 0) {
+      window.requestAnimationFrame(rampAudioDown);
+    }
+
+    // Stage 2: After dipping fully to obsidian, cross-dissolve smoothly into the Login page (1.45s)
+    window.setTimeout(() => {
+      if (introVideo) {
+        introVideo.pause();
+        introVideo.volume = 1;
+      }
+      document.body.classList.add("sp-intro-exiting");
+      if (introOverlay) {
+        // Force a style flush so browser always animates opacity 1 -> 0 smoothly
+        void introOverlay.offsetWidth;
+        introOverlay.classList.add("is-leaving");
+      }
+
+      window.setTimeout(() => {
+        if (introOverlay) {
+          introOverlay.hidden = true;
+          introOverlay.classList.remove("is-playing", "is-dipping", "is-leaving");
+        }
+        document.body.classList.remove("sp-intro-active", "sp-intro-exiting");
+        document.body.classList.add("sp-intro-done");
+        focusActiveInputAfterIntro();
+      }, 1500);
+    }, 1180);
+  }
+
+  function tickIntroProgress() {
+    if (!introActive || introClosing || !introVideo) return;
+    const dur = introVideo.duration;
+    if (Number.isFinite(dur) && dur > 0) {
+      const remaining = dur - introVideo.currentTime;
+      const pct = Math.min(100, (introVideo.currentTime / dur) * 100);
+      if (introProgress) introProgress.style.width = `${pct.toFixed(2)}%`;
+
+      // Gently taper audio during the final 1.2s while letting the FULL video finish
+      if (remaining <= 1.2 && remaining > 0) {
+        introVideo.volume = Math.max(0, Math.min(1, remaining / 1.2));
+      }
+
+      // Only begin the velvet dip-to-black during the last 0.18s (never cuts video short)
+      if (dur > 2 && remaining <= 0.18) {
+        finishIntro(false);
+        return;
+      }
+    }
+    introRafId = window.requestAnimationFrame(tickIntroProgress);
+  }
+
+  function showIntroFallback() {
+    if (!introOverlay || introClosing) return;
+    introAwaitingGesture = false;
+    if (introStartGate) introStartGate.hidden = true;
+    if (introVideo) introVideo.hidden = true;
+    if (introFallback) introFallback.hidden = false;
+    introOverlay.classList.add("is-fallback");
+    if (introProgress) {
+      introProgress.style.transition = "width 2.3s linear";
+      window.requestAnimationFrame(() => { introProgress.style.width = "100%"; });
+    }
+    clearIntroSafetyTimer();
+    introFallbackTimer = window.setTimeout(() => finishIntro(false), 2400);
+  }
+
+  function startUnmutedVideo() {
+    if (!introVideo || introClosing) return;
+    introAwaitingGesture = false;
+    if (introStartGate) introStartGate.hidden = true;
+
+    // Always play with full sound enabled (no mute/unmute toggle)
+    introVideo.muted = false;
+    introVideo.volume = 1;
+    introVideo.currentTime = 0;
+
+    const onCanPlay = () => {
+      if (!introClosing) {
+        window.requestAnimationFrame(() => {
+          if (!introClosing) introOverlay.classList.add("is-playing");
+        });
+      }
+    };
+    introVideo.addEventListener("playing", onCanPlay, { once: true });
+
+    const playPromise = introVideo.play();
+    if (playPromise && typeof playPromise.then === "function") {
+      playPromise
+        .then(() => {
+          onCanPlay();
+          if (introRafId) window.cancelAnimationFrame(introRafId);
+          introRafId = window.requestAnimationFrame(tickIntroProgress);
+          clearIntroSafetyTimer();
+          introFallbackTimer = window.setTimeout(() => {
+            if (introActive && !introClosing) finishIntro(false);
+          }, 16000);
+        })
+        .catch(() => {
+          // Browser policy blocked unmuted autoplay on cold load: wait for a single
+          // click/key anywhere so the full intro plays FROM 0:00 WITH SOUND ON.
+          introAwaitingGesture = true;
+          clearIntroSafetyTimer();
+          if (introStartGate) introStartGate.hidden = false;
+          if (introOverlay) introOverlay.classList.add("is-fallback");
+        });
+    } else {
+      onCanPlay();
+      introRafId = window.requestAnimationFrame(tickIntroProgress);
+    }
+  }
+
+  function playIntro() {
+    if (!introOverlay) return;
+    introClosing = false;
+    introActive = true;
+    introAwaitingGesture = false;
+
+    document.body.classList.remove("sp-intro-done", "sp-intro-exiting");
+    document.body.classList.add("sp-intro-active");
+    introOverlay.hidden = false;
+    introOverlay.classList.remove("is-leaving", "is-dipping", "is-playing", "is-fallback");
+
+    if (introProgress) {
+      introProgress.style.transition = "";
+      introProgress.style.width = "0%";
+    }
+    if (introFallback) introFallback.hidden = true;
+    if (introStartGate) introStartGate.hidden = true;
+
+    if (introVideo) {
+      introVideo.hidden = false;
+      introVideo.addEventListener("ended", () => finishIntro(false), { once: true });
+      introVideo.addEventListener("error", showIntroFallback, { once: true });
+      startUnmutedVideo();
+    } else {
+      showIntroFallback();
+    }
+  }
+
+  if (introStartGate) {
+    introStartGate.addEventListener("click", () => {
+      if (introAwaitingGesture && !introClosing) {
+        startUnmutedVideo();
+      }
+    });
+  }
+
+  if (introSkipBtn) {
+    introSkipBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      finishIntro(false);
+    });
+  }
+
+  document.addEventListener("keydown", (event) => {
+    if (!introActive || introClosing) return;
+    if (introAwaitingGesture && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      startUnmutedVideo();
+      return;
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      finishIntro(false);
+    }
+  });
+
+  if (replayIntroBtn) {
+    replayIntroBtn.addEventListener("click", () => playIntro());
+  }
+
+  /* ------------------------------------------------------------------------
      Bootstrap
      ------------------------------------------------------------------------ */
   async function init() {
@@ -926,7 +1177,10 @@
     initOpticalCanvas();
 
     const params = new URLSearchParams(window.location.search);
-    if (params.get("logout") === "1") {
+    const isLogout = params.get("logout") === "1";
+    const skipIntro = params.get("skipIntro") === "1" || isLogout;
+
+    if (isLogout) {
       clearAuthSession();
       setBanner("success", "Signed out cleanly. Select a member profile or register a new ID.");
     }
@@ -935,11 +1189,16 @@
     renderSavedProfiles(members);
     regUserId.value = generateMemberId(members.map((m) => m.memberId));
 
-    // If user explicitly requests registration OR has zero accounts yet, make New Member inviting
     if (params.get("mode") === "register" || members.length === 0) {
-      setMode("new");
+      setMode("new", false);
     } else {
-      setMode("existing");
+      setMode("existing", false);
+    }
+
+    if (skipIntro) {
+      finishIntro(true);
+    } else {
+      playIntro();
     }
   }
 

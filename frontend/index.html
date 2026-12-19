@@ -10,7 +10,8 @@
       var KEY = "sp_auth_session_v1";
       var PREFIX = "sp_auth_session::";
       var raw = null;
-      try { raw = window.sessionStorage.getItem(KEY) || window.localStorage.getItem(KEY); } catch (e) {}
+      // Check active tab session first (ensures fresh opens always play Intro → Login → Website)
+      try { raw = window.sessionStorage.getItem(KEY); } catch (e) {}
       if (!raw) {
         try {
           if (typeof window.name === "string" && window.name.indexOf(PREFIX) === 0) {
@@ -1363,7 +1364,7 @@
               window.name = "";
             }
           } catch (e) {}
-          window.location.replace("../login.html?logout=1");
+          window.location.replace("../login.html?logout=1&skipIntro=1");
         });
       });
     })();

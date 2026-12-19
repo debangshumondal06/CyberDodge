@@ -19,7 +19,73 @@
   <link rel="stylesheet" href="./login.css" />
   <link rel="preload" as="image" href="./frontend/assets/securepixel-logo.jpeg" />
 </head>
-<body class="sp-page">
+<body class="sp-page sp-intro-active">
+  <!-- ======================================================================
+       ULTRA-CINEMATIC INTRO STAGE (Plays before Login Page on every open)
+       Fade-in → Full-screen Brand Film → Cross-dissolve Fade-out → Login
+       ====================================================================== -->
+  <div id="spIntroOverlay" class="sp-intro" role="region" aria-label="SecurePixel brand intro">
+    <div class="sp-intro-vignette" aria-hidden="true"></div>
+    <div class="sp-intro-letterbox sp-intro-letterbox--top" aria-hidden="true"></div>
+    <div class="sp-intro-letterbox sp-intro-letterbox--bottom" aria-hidden="true"></div>
+    <!-- Velvet obsidian dissolve curtain for silky fade-in & dip-to-black fade-out -->
+    <div id="spIntroCurtain" class="sp-intro-curtain" aria-hidden="true"></div>
+
+    <!-- Brand Film Video (sound always ON) -->
+    <video
+      id="spIntroVideo"
+      class="sp-intro-video"
+      src="./frontend/assets/video/intro.mp4"
+      autoplay
+      playsinline
+      preload="auto"
+    ></video>
+
+    <!-- Shown ONLY if the browser blocks unmuted autoplay until a single click/key -->
+    <button
+      type="button"
+      id="spIntroStartGate"
+      class="sp-intro-start-gate"
+      hidden
+      aria-label="Start SecurePixel intro"
+    >
+      <span class="sp-intro-start-ring">
+        <img src="./frontend/assets/securepixel-logo.jpeg" alt="" width="64" height="64" />
+      </span>
+      <span class="sp-intro-start-title">SecurePixel</span>
+      <span class="sp-intro-start-hint">Click anywhere to begin</span>
+    </button>
+
+    <!-- Graceful Fallback Emblem (shown only if video fails to decode/play) -->
+    <div id="spIntroFallback" class="sp-intro-fallback" hidden aria-hidden="true">
+      <div class="sp-intro-fallback-ring">
+        <img src="./frontend/assets/securepixel-logo.jpeg" alt="" width="96" height="96" />
+      </div>
+      <span class="sp-intro-fallback-title">SecurePixel</span>
+      <span class="sp-intro-fallback-sub">CV-P03-021 · Steganography Suite</span>
+    </div>
+
+    <!-- Subtle Cinema HUD (never obstructs the video) -->
+    <div class="sp-intro-hud sp-intro-hud--top">
+      <div class="sp-intro-brand-chip">
+        <img src="./frontend/assets/securepixel-logo.jpeg" alt="" width="22" height="22" />
+        <span>SecurePixel</span>
+      </div>
+      <span class="sp-intro-tag">CV-P03-021</span>
+    </div>
+
+    <div class="sp-intro-hud sp-intro-hud--bottom">
+      <div class="sp-intro-progress" aria-hidden="true">
+        <div class="sp-intro-progress-fill" id="spIntroProgress"></div>
+      </div>
+
+      <button type="button" id="spIntroSkipBtn" class="sp-intro-ctrl sp-intro-ctrl--skip">
+        <span>Skip Intro</span>
+        <span aria-hidden="true">→</span>
+      </button>
+    </div>
+  </div>
+
   <!-- Cinematic Atmospheric Backdrop -->
   <div class="sp-atmosphere" aria-hidden="true">
     <div class="sp-bg-image"></div>
@@ -442,6 +508,7 @@
           <span class="sp-card-footer-line" aria-hidden="true"></span>
           <p class="sp-card-footer-note">
             Salted SHA-256 credentials stored in local vault DB (<code>IndexedDB</code>) &middot; Plaintext passwords never saved.
+            &nbsp;<button type="button" id="replayIntroBtn" class="sp-inline-replay">Replay intro</button>
           </p>
         </div>
       </div>
