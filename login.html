@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>Sign In — SecurePixel</title>
+
+  <!-- Typography: Cormorant Garamond (Display) & Manrope (Body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Manrope:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="login.css" />
+</head>
+<!--
+  Optional server-side prepopulation hook:
+  Add data-existing-user-id="YOUR_EXISTING_USER_ID" to <body> if your backend
+  renders the User ID into the page template.
+-->
+<body class="sp-page">
+  <!-- Atmospheric Lighting & Grain Backdrop -->
+  <div class="sp-atmosphere" aria-hidden="true">
+    <div class="sp-glow sp-glow--forest"></div>
+    <div class="sp-glow sp-glow--gold"></div>
+    <div class="sp-grid-overlay"></div>
+  </div>
+
+  <main class="sp-layout">
+    <!-- Left Section: Branding & Steganographic Visual Identity -->
+    <section class="sp-brand-panel" aria-label="SecurePixel overview">
+      <!-- Subtle Pixel-Matrix / Optical Instrument Artwork -->
+      <div class="sp-artwork" aria-hidden="true">
+        <div class="sp-pixel-matrix" id="pixelMatrix"></div>
+        <span class="sp-rule sp-rule--horizontal"></span>
+        <span class="sp-rule sp-rule--vertical"></span>
+        <span class="sp-reticle sp-reticle--tl"></span>
+        <span class="sp-reticle sp-reticle--br"></span>
+      </div>
+
+      <div class="sp-brand-content">
+        <!-- Logo & Brand Identity -->
+        <header class="sp-brand-header sp-reveal sp-reveal--1">
+          <div class="sp-logo-frame">
+            <!-- Replace src with the exact SecurePixel logo path from your project assets -->
+            <img
+              id="brandLogo"
+              class="sp-logo-img"
+              src="assets/securepixel-logo.svg"
+              alt="SecurePixel Logo"
+              width="40"
+              height="40"
+            />
+            <span id="brandLogoFallback" class="sp-logo-monogram" hidden aria-hidden="true">SP</span>
+          </div>
+          <div class="sp-wordmark">
+            <span class="sp-wordmark-name">SecurePixel</span>
+            <span class="sp-wordmark-tag">Steganographic Suite</span>
+          </div>
+        </header>
+
+        <!-- Hero Copy -->
+        <div class="sp-hero-copy">
+          <div class="sp-eyebrow sp-reveal sp-reveal--2">
+            <span class="sp-eyebrow-line" aria-hidden="true"></span>
+            <span>Private Image Custody</span>
+          </div>
+
+          <h1 class="sp-hero-title sp-reveal sp-reveal--2">Welcome Back.</h1>
+
+          <p class="sp-hero-subtitle sp-reveal sp-reveal--3">
+            Your privacy. Your images. Your security.
+          </p>
+
+          <p class="sp-hero-description sp-reveal sp-reveal--4">
+            Conceal sensitive payloads within ordinary pixel data through precision
+            image steganography. Built as a quiet, cinematic instrument where every
+            carrier image remains indistinguishable to the naked eye.
+          </p>
+        </div>
+
+        <!-- Subtle Gold Footer Rule -->
+        <footer class="sp-brand-footer sp-reveal sp-reveal--5">
+          <span class="sp-divider-gold" aria-hidden="true"></span>
+          <div class="sp-footer-meta">
+            <span>CyberDodge Ecosystem</span>
+            <span class="sp-meta-dot" aria-hidden="true"></span>
+            <span>Lossless Pixel Vault</span>
+          </div>
+        </footer>
+      </div>
+    </section>
+
+    <!-- Right Section: Glassmorphic Login Card -->
+    <section class="sp-auth-panel" aria-label="Sign in form">
+      <div class="sp-card sp-reveal sp-reveal--3">
+        <!-- Fine Gold Corner Accents -->
+        <span class="sp-card-corner sp-card-corner--tl" aria-hidden="true"></span>
+        <span class="sp-card-corner sp-card-corner--tr" aria-hidden="true"></span>
+        <span class="sp-card-corner sp-card-corner--bl" aria-hidden="true"></span>
+        <span class="sp-card-corner sp-card-corner--br" aria-hidden="true"></span>
+
+        <div class="sp-card-header">
+          <p class="sp-card-kicker">Authorized Entry</p>
+          <h2 class="sp-card-title">Sign In to SecurePixel</h2>
+          <p class="sp-card-subtitle">Access your secure workspace.</p>
+        </div>
+
+        <!-- Status / Integration / Error Banner -->
+        <div
+          id="formStatus"
+          class="sp-banner"
+          role="alert"
+          aria-live="polite"
+          hidden
+        >
+          <svg class="sp-banner-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.3" />
+            <path d="M10 6.2v4.6M10 13.7h.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+          <span id="formStatusText"></span>
+        </div>
+
+        <form id="loginForm" class="sp-form" novalidate>
+          <!-- Existing User ID Field -->
+          <div class="sp-field">
+            <div class="sp-label-row">
+              <label for="userIdInput" class="sp-label">User ID</label>
+              <span id="userIdBadge" class="sp-id-badge" hidden>Existing ID</span>
+            </div>
+
+            <div class="sp-input-wrap" data-field="userId">
+              <svg class="sp-input-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <circle cx="10" cy="6.8" r="3.1" stroke="currentColor" stroke-width="1.35" />
+                <path
+                  d="M3.8 16.4c.7-2.9 3.1-4.6 6.2-4.6s5.5 1.7 6.2 4.6"
+                  stroke="currentColor"
+                  stroke-width="1.35"
+                  stroke-linecap="round"
+                />
+              </svg>
+              <input
+                type="text"
+                id="userIdInput"
+                name="userId"
+                class="sp-input"
+                placeholder="No existing User ID detected"
+                autocomplete="username"
+                spellcheck="false"
+                autocapitalize="off"
+                aria-describedby="userIdHelp userIdError"
+                required
+              />
+            </div>
+
+            <p id="userIdHelp" class="sp-help-text" hidden></p>
+            <p id="userIdError" class="sp-error-text" role="alert" hidden></p>
+          </div>
+
+          <!-- Password Field -->
+          <div class="sp-field">
+            <div class="sp-label-row">
+              <label for="passwordInput" class="sp-label">Password</label>
+            </div>
+
+            <div class="sp-input-wrap" data-field="password">
+              <svg class="sp-input-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <rect x="4" y="8.8" width="12" height="8" rx="1.6" stroke="currentColor" stroke-width="1.35" />
+                <path
+                  d="M6.8 8.8V6.4a3.2 3.2 0 1 1 6.4 0v2.4"
+                  stroke="currentColor"
+                  stroke-width="1.35"
+                  stroke-linecap="round"
+                />
+              </svg>
+              <input
+                type="password"
+                id="passwordInput"
+                name="password"
+                class="sp-input sp-input--has-toggle"
+                placeholder="Enter your password"
+                autocomplete="current-password"
+                aria-describedby="passwordError"
+                required
+              />
+              <button
+                type="button"
+                id="togglePasswordBtn"
+                class="sp-icon-btn"
+                aria-label="Show password"
+                aria-pressed="false"
+                aria-controls="passwordInput"
+              >
+                <!-- Eye (hidden password state) -->
+                <svg class="sp-eye-open" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path
+                    d="M2.2 10S5.3 4.8 10 4.8 17.8 10 17.8 10 14.7 15.2 10 15.2 2.2 10 2.2 10Z"
+                    stroke="currentColor"
+                    stroke-width="1.35"
+                    stroke-linejoin="round"
+                  />
+                  <circle cx="10" cy="10" r="2.3" stroke="currentColor" stroke-width="1.35" />
+                </svg>
+                <!-- Eye-off (visible password state) -->
+                <svg class="sp-eye-closed" viewBox="0 0 20 20" fill="none" aria-hidden="true" hidden>
+                  <path
+                    d="M3.2 3.2l13.6 13.6M8.2 8.4a2.3 2.3 0 0 0 3.4 3.4M6.1 6.2C3.9 7.5 2.2 10 2.2 10s3.1 5.2 7.8 5.2c1.6 0 3-.5 4.2-1.3M10 4.8c4.7 0 7.8 5.2 7.8 5.2a14 14 0 0 1-1.9 2.5"
+                    stroke="currentColor"
+                    stroke-width="1.35"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+            </div>
+
+            <p id="passwordError" class="sp-error-text" role="alert" hidden></p>
+          </div>
+
+          <!-- Utility Row: Remember Me & Conditional Forgot Password -->
+          <div class="sp-utility-row">
+            <label class="sp-checkbox-label" for="rememberMe">
+              <input type="checkbox" id="rememberMe" name="rememberMe" class="sp-checkbox-input" />
+              <span class="sp-checkbox-box" aria-hidden="true">
+                <svg viewBox="0 0 14 14" fill="none">
+                  <path
+                    d="M2.8 7.3L5.6 10l5.6-6"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </span>
+              <span class="sp-checkbox-text">Remember me</span>
+            </label>
+
+            <!-- Shown only when existing project supports password recovery -->
+            <a id="forgotPasswordLink" href="#" class="sp-text-link" hidden>
+              Forgot Password?
+            </a>
+          </div>
+
+          <!-- Submit Button -->
+          <button type="submit" id="loginSubmitBtn" class="sp-submit-btn">
+            <span class="sp-btn-spinner" aria-hidden="true" hidden></span>
+            <span class="sp-btn-label">Sign In</span>
+            <svg class="sp-btn-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path
+                d="M4.5 10h11m-4.2-4.2L15.5 10l-4.2 4.2"
+                stroke="currentColor"
+                stroke-width="1.45"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+        </form>
+
+        <div class="sp-card-footer">
+          <span class="sp-card-footer-line" aria-hidden="true"></span>
+          <p class="sp-card-footer-note">
+            Protected session &middot; Existing credentials preserved
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!--
+    OPTIONAL INTEGRATION CONFIG
+    Define window.SECUREPIXEL_AUTH_CONFIG before login.js runs to bind your
+    existing project's User ID, logo path, backend endpoint, and recovery flag.
+    Leave unset if you are injecting via your existing app module instead.
+  -->
+  <script>
+    window.SECUREPIXEL_AUTH_CONFIG = window.SECUREPIXEL_AUTH_CONFIG || {
+      // existingUserId: undefined,        // Exact existing User ID from your app state
+      // userIdStorageKeys: [],            // Existing storage keys ONLY (never invents an ID)
+      // allowUserIdEdit: true,            // Set false if existing workflow locks User ID
+      // logoSrc: "assets/securepixel-logo.svg",
+      // loginEndpoint: "",                // e.g., "/api/auth/login"
+      // redirectOnSuccess: "",            // e.g., "/dashboard"
+      // minPasswordLength: 1,
+      // supportsPasswordRecovery: false,  // Set true ONLY if backend supports recovery
+      // forgotPasswordUrl: ""
+    };
+  </script>
+  <script src="login.js" defer></script>
+</body>
+</html>
