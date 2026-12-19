@@ -22,6 +22,15 @@ Assistant chat is held in memory for the current page only. **New chat**, page c
 
 This privacy boundary applies to the assistant itself. The main hide/recover workflow still sends the selected image, message, and password to the local FastAPI backend for processing, as documented below. Generated stego images and non-secret operational metadata are retained by that backend according to its configured storage behavior.
 
+## Deploying anywhere (API optional)
+
+The interface opens on every host, with or without a working API. If the API is missing, down or misconfigured, the header pill shows **Offline**, the page keeps retrying in the background, and only the hide/recover actions wait for the API.
+
+- **Static hosts** (GitHub Pages, Netlify, Vercel, Cloudflare Pages, S3, any subfolder): publish the repo root or the `frontend/` folder. All links are relative, and the login page lives inside `frontend/`. `netlify.toml` and `vercel.json` already point at `frontend/`.
+- **FastAPI / Render / Docker**: the backend serves `frontend/` at `/`, so the UI and API share one origin and the pill turns **Online**.
+- **UI and API on different hosts**: set `window.__SECUREPIXEL_CONFIG__.apiBaseUrl = "https://your-api.example.com"` in `frontend/runtime-config.js` (or open the site with `?api=https://your-api.example.com`).
+- **`file://`**: double-click `index.html`; it opens the UI directly.
+
 ## Project structure
 
 ```text

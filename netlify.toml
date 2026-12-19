@@ -1,0 +1,3 @@
+# Static deployment: the UI opens even if no API is deployed.
+[build]
+  publish = "frontend"

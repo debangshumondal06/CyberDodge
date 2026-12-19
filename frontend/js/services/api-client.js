@@ -18,8 +18,15 @@ export class ApiError extends Error {
   }
 }
 
+let activeApiBase = APP_CONFIG.apiBaseUrl;
+
+/** Remember which API origin actually answered (set by the health probe). */
+function setActiveApiBase(base) {
+  activeApiBase = typeof base === "string" ? base : APP_CONFIG.apiBaseUrl;
+}
+
 function buildUrl(path) {
-  return `${APP_CONFIG.apiBaseUrl}${path}`;
+  return `${activeApiBase}${path}`;
 }
 
 function extractRequestId(headers) {
@@ -58,7 +65,7 @@ export async function apiRequest(path, { method = "GET", body = undefined, heade
       );
     }
     throw new ApiError(
-      "Could not reach the SecurePixel backend API. Confirm the FastAPI server is running on port 8000 and try again.",
+      "The SecurePixel API is not reachable right now. The interface stays fully usable, but hiding and recovering need the API. Check that the API is running (or that apiBaseUrl in runtime-config.js is correct), then try again.",
       { code: "NETWORK_ERROR", isNetwork: true }
     );
   } finally {
@@ -102,6 +109,8 @@ export async function apiRequest(path, { method = "GET", body = undefined, heade
 
   return { data: payload, requestId };
 }
+
+export { setActiveApiBase };
 
 export function getDownloadUrl(filename) {
   const safeName = encodeURIComponent(String(filename || "").split(/[\\/]/).pop());

@@ -25,15 +25,26 @@ function resolveApiBaseUrl() {
     if (window.location.protocol === "file:") {
       return "http://127.0.0.1:8000";
     }
-    const host = window.location.hostname || "127.0.0.1";
-    const port = window.location.port;
-    const isLocalHost = host === "127.0.0.1" || host === "localhost" || host === "0.0.0.0";
-    const isBackendPort = port === "8000" || port === "8001";
-    if (isLocalHost && port && !isBackendPort) {
-      return `http://${host}:8000`;
-    }
   }
   return "";
+}
+
+/**
+ * Extra API origins probed (in order) when the primary one does not answer.
+ * Only used for local development servers on a non-backend port, where the
+ * API may live on :8000 while the UI is served from elsewhere.
+ */
+function resolveApiFallbacks() {
+  if (typeof window === "undefined") return [];
+  if (typeof runtimeOverride.apiBaseUrl === "string" && runtimeOverride.apiBaseUrl.trim()) return [];
+  const host = window.location.hostname || "127.0.0.1";
+  const port = window.location.port;
+  const isLocalHost = host === "127.0.0.1" || host === "localhost" || host === "0.0.0.0";
+  const isBackendPort = port === "8000" || port === "8001";
+  if (window.location.protocol !== "file:" && isLocalHost && port && !isBackendPort) {
+    return [`http://${host}:8000`];
+  }
+  return [];
 }
 
 export const APP_CONFIG = Object.freeze({
@@ -41,6 +52,7 @@ export const APP_CONFIG = Object.freeze({
   projectName: "SecurePixel",
   prototypeVersion: "1.0.0",
   apiBaseUrl: resolveApiBaseUrl(),
+  apiFallbackUrls: Object.freeze(resolveApiFallbacks()),
   requestTimeoutMs: 45_000,
   healthTimeoutMs: 6_000,
 

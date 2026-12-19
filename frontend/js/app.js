@@ -159,13 +159,26 @@ function initScrollReveals() {
   }, { passive: true });
 }
 
+/**
+ * Run one start-up step in isolation so a failure in any single widget (or an
+ * offline / failing API) can never stop the rest of the page from opening.
+ */
+function safeInit(label, fn, fallback = null) {
+  try {
+    return fn();
+  } catch (err) {
+    if (typeof console !== "undefined") console.warn("[SecurePixel] " + label + " failed to start:", err);
+    return fallback;
+  }
+}
+
 function bootstrap() {
-  initLiveRegions();
-  initNavigation();
-  initDualClock();
-  initPrivacyDialog();
-  initHeroCanvas();
-  initScrollReveals();
+  safeInit("initLiveRegions", initLiveRegions);
+  safeInit("initNavigation", initNavigation);
+  safeInit("initDualClock", initDualClock);
+  safeInit("initPrivacyDialog", initPrivacyDialog);
+  safeInit("initHeroCanvas", initHeroCanvas);
+  safeInit("initScrollReveals", initScrollReveals);
 
   const stepperEls = {
     barEl: document.getElementById("workflow-stepper-bar"),
@@ -177,24 +190,24 @@ function bootstrap() {
   let hideCtrl = null;
   let recoverCtrl = null;
 
-  resultsCtrl = initResultsController({
+  resultsCtrl = safeInit("initResultsController", () => initResultsController({
     onStartAgainHide: () => setActiveMode("hide"),
     onStartAgainRecover: () => setActiveMode("recover"),
-  });
+  }));
 
-  hideCtrl = initHideController({
+  hideCtrl = safeInit("initHideController", () => initHideController({
     onHistoryRefresh: () => {
       const disc = document.getElementById("history-disclosure");
       if (disc && disc.open && resultsCtrl) resultsCtrl.refreshHistory();
     },
-  });
+  }));
 
-  recoverCtrl = initRecoverController({
+  recoverCtrl = safeInit("initRecoverController", () => initRecoverController({
     onHistoryRefresh: () => {
       const disc = document.getElementById("history-disclosure");
       if (disc && disc.open && resultsCtrl) resultsCtrl.refreshHistory();
     },
-  });
+  }));
 
   // Hero & CTA task selector buttons (preserve entered info unless user resets)
   document.querySelectorAll("[data-select-mode]").forEach((btn) => {
@@ -283,8 +296,8 @@ function bootstrap() {
       });
   }
 
-  renderApiPills(getState().apiStatus);
-  runHealthCheck(false);
+  safeInit("renderApiPills", () => renderApiPills(getState().apiStatus));
+  safeInit("runHealthCheck", () => runHealthCheck(false));
 
   // Allow clicking API badge to re-check backend status immediately
   document.querySelectorAll("[data-api-status-pill]").forEach((pill) => {

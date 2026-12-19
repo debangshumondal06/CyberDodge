@@ -46,15 +46,26 @@
         if (window.location.protocol === "file:") {
           return "http://127.0.0.1:8000";
         }
-        const host = window.location.hostname || "127.0.0.1";
-        const port = window.location.port;
-        const isLocalHost = host === "127.0.0.1" || host === "localhost" || host === "0.0.0.0";
-        const isBackendPort = port === "8000" || port === "8001";
-        if (isLocalHost && port && !isBackendPort) {
-          return `http://${host}:8000`;
-        }
       }
       return "";
+    }
+
+    /**
+     * Extra API origins probed (in order) when the primary one does not answer.
+     * Only used for local development servers on a non-backend port, where the
+     * API may live on :8000 while the UI is served from elsewhere.
+     */
+    function resolveApiFallbacks() {
+      if (typeof window === "undefined") return [];
+      if (typeof runtimeOverride.apiBaseUrl === "string" && runtimeOverride.apiBaseUrl.trim()) return [];
+      const host = window.location.hostname || "127.0.0.1";
+      const port = window.location.port;
+      const isLocalHost = host === "127.0.0.1" || host === "localhost" || host === "0.0.0.0";
+      const isBackendPort = port === "8000" || port === "8001";
+      if (window.location.protocol !== "file:" && isLocalHost && port && !isBackendPort) {
+        return [`http://${host}:8000`];
+      }
+      return [];
     }
 
     const APP_CONFIG = Object.freeze({
@@ -62,6 +73,7 @@
       projectName: "SecurePixel",
       prototypeVersion: "1.0.0",
       apiBaseUrl: resolveApiBaseUrl(),
+      apiFallbackUrls: Object.freeze(resolveApiFallbacks()),
       requestTimeoutMs: 45_000,
       healthTimeoutMs: 6_000,
 
@@ -556,8 +568,15 @@
       }
     }
 
+    let activeApiBase = APP_CONFIG.apiBaseUrl;
+
+    /** Remember which API origin actually answered (set by the health probe). */
+    function setActiveApiBase(base) {
+      activeApiBase = typeof base === "string" ? base : APP_CONFIG.apiBaseUrl;
+    }
+
     function buildUrl(path) {
-      return `${APP_CONFIG.apiBaseUrl}${path}`;
+      return `${activeApiBase}${path}`;
     }
 
     function extractRequestId(headers) {
@@ -596,7 +615,7 @@
           );
         }
         throw new ApiError(
-          "Could not reach the SecurePixel backend API. Confirm the FastAPI server is running on port 8000 and try again.",
+          "The SecurePixel API is not reachable right now. The interface stays fully usable, but hiding and recovering need the API. Check that the API is running (or that apiBaseUrl in runtime-config.js is correct), then try again.",
           { code: "NETWORK_ERROR", isNetwork: true }
         );
       } finally {
@@ -646,7 +665,7 @@
       return buildUrl(`${APP_CONFIG.endpoints.downloads}/${safeName}`);
     }
 
-    return { apiRequest, getDownloadUrl, ApiError };
+    return { apiRequest, getDownloadUrl, setActiveApiBase, ApiError };
 
   };
 
@@ -731,21 +750,32 @@
      */
 
     const { APP_CONFIG } = __spRequire("config.js");
-    const { apiRequest, ApiError } = __spRequire("services/api-client.js");
+    const { apiRequest, ApiError, setActiveApiBase } = __spRequire("services/api-client.js");
     const { createMockHideResponse, createMockExtractResponse } = __spRequire("mocks/api-fixtures.js");
 
     async function checkApiHealth() {
       if (APP_CONFIG.devMockMode) {
         return { ok: true, service: "Mock Adapter (Development Only)" };
       }
-      const { data } = await apiRequest(APP_CONFIG.endpoints.health, {
-        method: "GET",
-        timeoutMs: APP_CONFIG.healthTimeoutMs,
-      });
-      return {
-        ok: Boolean(data && data.status === "ok"),
-        service: (data && data.service) || "SecurePixel API",
-      };
+      // Probe the primary origin first, then any local-dev fallback. A failing or
+      // missing API never throws out of here: the caller just shows "Offline".
+      const candidates = [APP_CONFIG.apiBaseUrl, ...(APP_CONFIG.apiFallbackUrls || [])];
+      for (const base of candidates) {
+        setActiveApiBase(base);
+        try {
+          const { data } = await apiRequest(APP_CONFIG.endpoints.health, {
+            method: "GET",
+            timeoutMs: APP_CONFIG.healthTimeoutMs,
+          });
+          if (data && data.status === "ok") {
+            return { ok: true, service: data.service || "SecurePixel API" };
+          }
+        } catch {
+          // try the next candidate
+        }
+      }
+      setActiveApiBase(APP_CONFIG.apiBaseUrl);
+      return { ok: false, service: "SecurePixel API" };
     }
 
     async function hideMessageRequest({ coverFile, message, password }) {
@@ -3658,13 +3688,26 @@
       }, { passive: true });
     }
 
+    /**
+     * Run one start-up step in isolation so a failure in any single widget (or an
+     * offline / failing API) can never stop the rest of the page from opening.
+     */
+    function safeInit(label, fn, fallback = null) {
+      try {
+        return fn();
+      } catch (err) {
+        if (typeof console !== "undefined") console.warn("[SecurePixel] " + label + " failed to start:", err);
+        return fallback;
+      }
+    }
+
     function bootstrap() {
-      initLiveRegions();
-      initNavigation();
-      initDualClock();
-      initPrivacyDialog();
-      initHeroCanvas();
-      initScrollReveals();
+      safeInit("initLiveRegions", initLiveRegions);
+      safeInit("initNavigation", initNavigation);
+      safeInit("initDualClock", initDualClock);
+      safeInit("initPrivacyDialog", initPrivacyDialog);
+      safeInit("initHeroCanvas", initHeroCanvas);
+      safeInit("initScrollReveals", initScrollReveals);
 
       const stepperEls = {
         barEl: document.getElementById("workflow-stepper-bar"),
@@ -3676,24 +3719,24 @@
       let hideCtrl = null;
       let recoverCtrl = null;
 
-      resultsCtrl = initResultsController({
+      resultsCtrl = safeInit("initResultsController", () => initResultsController({
         onStartAgainHide: () => setActiveMode("hide"),
         onStartAgainRecover: () => setActiveMode("recover"),
-      });
+      }));
 
-      hideCtrl = initHideController({
+      hideCtrl = safeInit("initHideController", () => initHideController({
         onHistoryRefresh: () => {
           const disc = document.getElementById("history-disclosure");
           if (disc && disc.open && resultsCtrl) resultsCtrl.refreshHistory();
         },
-      });
+      }));
 
-      recoverCtrl = initRecoverController({
+      recoverCtrl = safeInit("initRecoverController", () => initRecoverController({
         onHistoryRefresh: () => {
           const disc = document.getElementById("history-disclosure");
           if (disc && disc.open && resultsCtrl) resultsCtrl.refreshHistory();
         },
-      });
+      }));
 
       // Hero & CTA task selector buttons (preserve entered info unless user resets)
       document.querySelectorAll("[data-select-mode]").forEach((btn) => {
@@ -3782,8 +3825,8 @@
           });
       }
 
-      renderApiPills(getState().apiStatus);
-      runHealthCheck(false);
+      safeInit("renderApiPills", () => renderApiPills(getState().apiStatus));
+      safeInit("runHealthCheck", () => runHealthCheck(false));
 
       // Allow clicking API badge to re-check backend status immediately
       document.querySelectorAll("[data-api-status-pill]").forEach((pill) => {

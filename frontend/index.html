@@ -30,7 +30,7 @@
         } catch (e) {}
       }
       if (!session) {
-        window.location.replace("../login.html");
+        window.location.replace("./login.html");
         return;
       }
       window.__SECUREPIXEL_SESSION__ = session;
@@ -1365,7 +1365,7 @@
               window.name = "";
             }
           } catch (e) {}
-          window.location.replace("../login.html?logout=1&skipIntro=1");
+          window.location.replace("./login.html?logout=1&skipIntro=1");
         });
       });
     })();

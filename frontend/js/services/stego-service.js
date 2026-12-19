@@ -5,21 +5,32 @@
  */
 
 import { APP_CONFIG } from "../config.js";
-import { apiRequest, ApiError } from "./api-client.js";
+import { apiRequest, ApiError, setActiveApiBase } from "./api-client.js";
 import { createMockHideResponse, createMockExtractResponse } from "../mocks/api-fixtures.js";
 
 export async function checkApiHealth() {
   if (APP_CONFIG.devMockMode) {
     return { ok: true, service: "Mock Adapter (Development Only)" };
   }
-  const { data } = await apiRequest(APP_CONFIG.endpoints.health, {
-    method: "GET",
-    timeoutMs: APP_CONFIG.healthTimeoutMs,
-  });
-  return {
-    ok: Boolean(data && data.status === "ok"),
-    service: (data && data.service) || "SecurePixel API",
-  };
+  // Probe the primary origin first, then any local-dev fallback. A failing or
+  // missing API never throws out of here: the caller just shows "Offline".
+  const candidates = [APP_CONFIG.apiBaseUrl, ...(APP_CONFIG.apiFallbackUrls || [])];
+  for (const base of candidates) {
+    setActiveApiBase(base);
+    try {
+      const { data } = await apiRequest(APP_CONFIG.endpoints.health, {
+        method: "GET",
+        timeoutMs: APP_CONFIG.healthTimeoutMs,
+      });
+      if (data && data.status === "ok") {
+        return { ok: true, service: data.service || "SecurePixel API" };
+      }
+    } catch {
+      // try the next candidate
+    }
+  }
+  setActiveApiBase(APP_CONFIG.apiBaseUrl);
+  return { ok: false, service: "SecurePixel API" };
 }
 
 export async function hideMessageRequest({ coverFile, message, password }) {

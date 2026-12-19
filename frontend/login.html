@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>Member Access — SecurePixel (CV-P03-021)</title>
+  <meta name="description" content="Authenticate as an existing member or register a new SecurePixel Member ID to enter the encrypted image steganography workspace." />
+  <link rel="icon" type="image/jpeg" href="./assets/securepixel-logo.jpeg" />
+
+  <!-- Editorial & Technical Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Manrope:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="./login.css" />
+  <link rel="preload" as="image" href="./assets/securepixel-logo.jpeg" />
+</head>
+<body class="sp-page sp-intro-active">
+  <!-- ======================================================================
+       ULTRA-CINEMATIC INTRO STAGE (Plays before Login Page on every open)
+       Fade-in → Full-screen Brand Film → Cross-dissolve Fade-out → Login
+       ====================================================================== -->
+  <div id="spIntroOverlay" class="sp-intro" role="region" aria-label="SecurePixel brand intro">
+    <div class="sp-intro-vignette" aria-hidden="true"></div>
+    <div class="sp-intro-letterbox sp-intro-letterbox--top" aria-hidden="true"></div>
+    <div class="sp-intro-letterbox sp-intro-letterbox--bottom" aria-hidden="true"></div>
+    <!-- Velvet obsidian dissolve curtain for silky fade-in & dip-to-black fade-out -->
+    <div id="spIntroCurtain" class="sp-intro-curtain" aria-hidden="true"></div>
+
+    <!-- Brand Film Video (sound always ON) -->
+    <video
+      id="spIntroVideo"
+      class="sp-intro-video"
+      src="./assets/video/intro.mp4"
+      autoplay
+      playsinline
+      preload="auto"
+    ></video>
+
+    <!-- Shown ONLY if the browser blocks unmuted autoplay until a single click/key -->
+    <button
+      type="button"
+      id="spIntroStartGate"
+      class="sp-intro-start-gate"
+      hidden
+      aria-label="Start SecurePixel intro"
+    >
+      <span class="sp-intro-start-ring">
+        <img src="./assets/securepixel-logo.jpeg" alt="" width="64" height="64" />
+      </span>
+      <span class="sp-intro-start-title">SecurePixel</span>
+      <span class="sp-intro-start-hint">Click anywhere to begin</span>
+    </button>
+
+    <!-- Graceful Fallback Emblem (shown only if video fails to decode/play) -->
+    <div id="spIntroFallback" class="sp-intro-fallback" hidden aria-hidden="true">
+      <div class="sp-intro-fallback-ring">
+        <img src="./assets/securepixel-logo.jpeg" alt="" width="96" height="96" />
+      </div>
+      <span class="sp-intro-fallback-title">SecurePixel</span>
+      <span class="sp-intro-fallback-sub">CV-P03-021 · Steganography Suite</span>
+    </div>
+
+    <!-- Subtle Cinema HUD (never obstructs the video) -->
+    <div class="sp-intro-hud sp-intro-hud--top">
+      <div class="sp-intro-brand-chip">
+        <img src="./assets/securepixel-logo.jpeg" alt="" width="22" height="22" />
+        <span>SecurePixel</span>
+      </div>
+      <span class="sp-intro-tag">CV-P03-021</span>
+    </div>
+
+    <div class="sp-intro-hud sp-intro-hud--bottom">
+      <div class="sp-intro-progress" aria-hidden="true">
+        <div class="sp-intro-progress-fill" id="spIntroProgress"></div>
+      </div>
+
+      <button type="button" id="spIntroSkipBtn" class="sp-intro-ctrl sp-intro-ctrl--skip">
+        <span>Skip Intro</span>
+        <span aria-hidden="true">→</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Cinematic Atmospheric Backdrop -->
+  <div class="sp-atmosphere" aria-hidden="true">
+    <div class="sp-bg-image"></div>
+    <div class="sp-aluminum-sheen"></div>
+    <div class="sp-glow sp-glow--emerald"></div>
+    <div class="sp-glow sp-glow--brass"></div>
+    <div class="sp-glow sp-glow--silver"></div>
+    <div class="sp-grid-overlay"></div>
+    <div class="sp-grain"></div>
+  </div>
+
+  <!-- Fixed Top Utility Bar: Exact Bold SP Logo (Top-Left) + Live Dual Clock (Top-Right) -->
+  <header class="sp-topbar">
+    <a class="sp-topbar-brand" href="./login.html" aria-label="SecurePixel Member Access">
+      <span class="sp-logo-bezel">
+        <img
+          id="brandLogo"
+          class="sp-logo-img"
+          src="./assets/securepixel-logo.jpeg"
+          alt="SecurePixel SP Logo"
+          width="42"
+          height="42"
+        />
+        <span id="brandLogoFallback" class="sp-logo-monogram" hidden aria-hidden="true">SP</span>
+      </span>
+      <span class="sp-wordmark">
+        <span class="sp-wordmark-name">SecurePixel</span>
+        <span class="sp-wordmark-tag">CV-P03-021 · Vault Gate</span>
+      </span>
+    </a>
+
+    <div class="sp-topbar-right">
+      <div class="sp-clock-pill" id="loginDualClock" title="Synchronized UTC & automatic local country time">
+        <span class="sp-clock-dot" aria-hidden="true"></span>
+        <span class="sp-clock-seg">
+          <span class="sp-clock-tz sp-clock-tz--utc">UTC</span>
+          <span class="sp-clock-val" id="loginClockUtc">--:--:--</span>
+        </span>
+        <span class="sp-clock-sep" aria-hidden="true"></span>
+        <span class="sp-clock-seg">
+          <span class="sp-clock-tz sp-clock-tz--local" id="loginClockLocalTz">LOC</span>
+          <span class="sp-clock-val" id="loginClockLocal">--:--:--</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Two-Column Cinematic Stage -->
+  <main class="sp-layout">
+    <!-- LEFT: Editorial Identity, Optical Pixel Canvas & Vault Status -->
+    <section class="sp-brand-panel" aria-label="SecurePixel overview">
+      <div class="sp-artwork" aria-hidden="true">
+        <canvas id="spOpticalCanvas" class="sp-optical-canvas"></canvas>
+        <div class="sp-scan-sweep"></div>
+        <span class="sp-reticle sp-reticle--tl"></span>
+        <span class="sp-reticle sp-reticle--br"></span>
+      </div>
+
+      <div class="sp-brand-content">
+        <div class="sp-hero-copy">
+          <div class="sp-eyebrow sp-reveal sp-reveal--1">
+            <span class="sp-eyebrow-line" aria-hidden="true"></span>
+            <span>Authenticated Steganography Instrument</span>
+          </div>
+
+          <h1 class="sp-hero-title sp-reveal sp-reveal--2">
+            Enter the <em>Pixel Vault.</em>
+          </h1>
+
+          <p class="sp-hero-subtitle sp-reveal sp-reveal--3">
+            Your identity. Your cipher. Your concealed images.
+          </p>
+
+          <p class="sp-hero-description sp-reveal sp-reveal--4">
+            Sign in with your remembered Member ID or register a new SecurePixel ID to enter
+            the AES-256-GCM &amp; OpenCV adaptive-LSB workspace. Every new ID is saved to the
+            member registry and logged in automatically.
+          </p>
+        </div>
+
+        <!-- Brushed-Aluminum Telemetry Strip -->
+        <div class="sp-spec-strip sp-reveal sp-reveal--4" aria-label="System highlights">
+          <article class="sp-spec-tile">
+            <span class="sp-spec-kicker">Vault Registry</span>
+            <strong class="sp-spec-value" id="memberCountReadout">0 Saved</strong>
+            <span class="sp-spec-sub">IndexedDB + Local DB</span>
+          </article>
+          <article class="sp-spec-tile">
+            <span class="sp-spec-kicker">Credential Hash</span>
+            <strong class="sp-spec-value">SHA-256</strong>
+            <span class="sp-spec-sub">Per-member random salt</span>
+          </article>
+          <article class="sp-spec-tile">
+            <span class="sp-spec-kicker">Core Engine</span>
+            <strong class="sp-spec-value">AES-256</strong>
+            <span class="sp-spec-sub">Adaptive LSB · PNG/BMP</span>
+          </article>
+        </div>
+
+        <footer class="sp-brand-footer sp-reveal sp-reveal--5">
+          <span class="sp-divider-gold" aria-hidden="true"></span>
+          <div class="sp-footer-meta">
+            <span>Team CyberDodge</span>
+            <span class="sp-meta-dot" aria-hidden="true"></span>
+            <span>CV-P03-021 Prototype</span>
+            <span class="sp-meta-dot" aria-hidden="true"></span>
+            <span>Lossless Pixel Custody</span>
+          </div>
+        </footer>
+      </div>
+    </section>
+
+    <!-- RIGHT: Brushed-Aluminum & Liquid-Obsidian Dual Auth Console -->
+    <section class="sp-auth-panel" aria-label="Authentication console">
+      <div class="sp-card sp-reveal sp-reveal--2" id="authCard">
+        <!-- Precision Machined Corner Reticles -->
+        <span class="sp-card-corner sp-card-corner--tl" aria-hidden="true"></span>
+        <span class="sp-card-corner sp-card-corner--tr" aria-hidden="true"></span>
+        <span class="sp-card-corner sp-card-corner--bl" aria-hidden="true"></span>
+        <span class="sp-card-corner sp-card-corner--br" aria-hidden="true"></span>
+        <span class="sp-card-rim-shine" aria-hidden="true"></span>
+
+        <!-- Card Header -->
+        <div class="sp-card-header">
+          <p class="sp-card-kicker" id="cardKicker">Member Verification</p>
+          <h2 class="sp-card-title" id="cardTitle">Sign In to SecurePixel</h2>
+          <p class="sp-card-subtitle" id="cardSubtitle">
+            Authenticate with your saved Member ID and password.
+          </p>
+        </div>
+
+        <!-- Two-Section Segmented Mode Switcher: Existing Member | New Member -->
+        <div class="sp-mode-switch" role="tablist" aria-label="Authentication mode" data-active-mode="existing">
+          <span class="sp-mode-glider" aria-hidden="true"></span>
+          <button
+            type="button"
+            role="tab"
+            id="tabExisting"
+            class="sp-mode-tab is-active"
+            aria-selected="true"
+            aria-controls="panelExisting"
+          >
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="10" cy="6.6" r="3" stroke="currentColor" stroke-width="1.45" />
+              <path d="M4 16c.8-2.7 3-4.2 6-4.2s5.2 1.5 6 4.2" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" />
+            </svg>
+            <span>Existing Member</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tabNew"
+            class="sp-mode-tab"
+            aria-selected="false"
+            aria-controls="panelNew"
+          >
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="8.8" cy="6.6" r="2.9" stroke="currentColor" stroke-width="1.45" />
+              <path d="M3 16c.7-2.6 2.8-4.1 5.8-4.1 1.1 0 2.1.2 2.9.6" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" />
+              <path d="M15 11.5v5M12.5 14h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+            <span>New Member</span>
+          </button>
+        </div>
+
+        <!-- Unified Status Banner -->
+        <div id="formStatus" class="sp-banner" role="alert" aria-live="polite" hidden>
+          <svg class="sp-banner-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.4" />
+            <path d="M10 6.2v4.6M10 13.7h.01" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+          <span id="formStatusText"></span>
+        </div>
+
+        <!-- ================================================================
+             SECTION A: EXISTING MEMBER LOGIN
+             ================================================================ -->
+        <div id="panelExisting" role="tabpanel" aria-labelledby="tabExisting">
+          <!-- Saved Member Profiles Quick-Select (populated dynamically from DB) -->
+          <div id="savedProfilesWrap" class="sp-saved-profiles" hidden>
+            <div class="sp-saved-head">
+              <span>Remembered Member IDs</span>
+              <span class="sp-saved-hint">Tap to fill</span>
+            </div>
+            <div id="savedProfilesList" class="sp-saved-list"></div>
+          </div>
+
+          <form id="loginForm" class="sp-form" novalidate>
+            <div class="sp-field">
+              <div class="sp-label-row">
+                <label for="loginUserId" class="sp-label">Member ID</label>
+                <span id="loginIdBadge" class="sp-id-badge" hidden>Recognized</span>
+              </div>
+              <div class="sp-input-wrap" data-field="loginUserId">
+                <svg class="sp-input-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <rect x="3" y="4.5" width="14" height="11" rx="2" stroke="currentColor" stroke-width="1.35" />
+                  <circle cx="7.4" cy="9.2" r="1.6" stroke="currentColor" stroke-width="1.3" />
+                  <path d="M11 8.5h3.5M11 11.4h2.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" />
+                </svg>
+                <input
+                  type="text"
+                  id="loginUserId"
+                  name="userId"
+                  class="sp-input sp-input--mono"
+                  placeholder="e.g. SP-48219"
+                  autocomplete="username"
+                  spellcheck="false"
+                  autocapitalize="characters"
+                  aria-describedby="loginUserIdHelp loginUserIdError"
+                  required
+                />
+              </div>
+              <p id="loginUserIdHelp" class="sp-help-text" hidden></p>
+              <p id="loginUserIdError" class="sp-error-text" role="alert" hidden></p>
+            </div>
+
+            <div class="sp-field">
+              <div class="sp-label-row">
+                <label for="loginPassword" class="sp-label">Password</label>
+              </div>
+              <div class="sp-input-wrap" data-field="loginPassword">
+                <svg class="sp-input-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <rect x="4" y="8.8" width="12" height="8" rx="1.6" stroke="currentColor" stroke-width="1.35" />
+                  <path d="M6.8 8.8V6.4a3.2 3.2 0 1 1 6.4 0v2.4" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" />
+                </svg>
+                <input
+                  type="password"
+                  id="loginPassword"
+                  name="password"
+                  class="sp-input sp-input--has-toggle"
+                  placeholder="Enter your password"
+                  autocomplete="current-password"
+                  aria-describedby="loginPasswordError"
+                  required
+                />
+                <button
+                  type="button"
+                  class="sp-pw-toggle"
+                  data-pw-toggle="loginPassword"
+                  aria-label="Show password"
+                  aria-pressed="false"
+                >Show</button>
+              </div>
+              <p id="loginPasswordError" class="sp-error-text" role="alert" hidden></p>
+            </div>
+
+            <div class="sp-utility-row">
+              <label class="sp-checkbox-label" for="loginRemember">
+                <input type="checkbox" id="loginRemember" class="sp-checkbox-input" checked />
+                <span class="sp-checkbox-box" aria-hidden="true">
+                  <svg viewBox="0 0 14 14" fill="none">
+                    <path d="M2.8 7.3L5.6 10l5.6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </span>
+                <span class="sp-checkbox-text">Keep me signed in</span>
+              </label>
+
+              <button type="button" class="sp-text-link" id="switchToNewLink">
+                New member? Register →
+              </button>
+            </div>
+
+            <button type="submit" id="loginSubmitBtn" class="sp-submit-btn sp-submit-btn--brass">
+              <span class="sp-btn-spinner" aria-hidden="true" hidden></span>
+              <span class="sp-btn-label">Authenticate &amp; Enter</span>
+              <svg class="sp-btn-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M4.5 10h11m-4.2-4.2L15.5 10l-4.2 4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </form>
+        </div>
+
+        <!-- ================================================================
+             SECTION B: NEW MEMBER REGISTRATION (AUTO-ID + AUTO-LOGIN)
+             ================================================================ -->
+        <div id="panelNew" role="tabpanel" aria-labelledby="tabNew" hidden>
+          <form id="registerForm" class="sp-form" novalidate>
+            <!-- Assigned Member ID Bezel -->
+            <div class="sp-field">
+              <div class="sp-label-row">
+                <label for="regUserId" class="sp-label">Assigned Member ID</label>
+                <span class="sp-id-badge sp-id-badge--emerald">Auto-issued</span>
+              </div>
+              <div class="sp-id-issuer-box" data-field="regUserId">
+                <input
+                  type="text"
+                  id="regUserId"
+                  name="newUserId"
+                  class="sp-id-issuer-input"
+                  spellcheck="false"
+                  autocapitalize="characters"
+                  autocomplete="username"
+                  aria-describedby="regUserIdHelp regUserIdError"
+                  required
+                />
+                <div class="sp-id-issuer-actions">
+                  <button type="button" class="sp-chip-btn" id="copyIdBtn" title="Copy Member ID">Copy</button>
+                  <button type="button" class="sp-chip-btn" id="regenIdBtn" title="Generate a different Member ID">New ID</button>
+                </div>
+              </div>
+              <p id="regUserIdHelp" class="sp-help-text">
+                Unique SecurePixel ID registered automatically. Keep it or type your own ID (4–24 characters).
+              </p>
+              <p id="regUserIdError" class="sp-error-text" role="alert" hidden></p>
+            </div>
+
+            <div class="sp-field">
+              <div class="sp-label-row">
+                <label for="regName" class="sp-label">Display Name <span class="sp-optional">(optional)</span></label>
+              </div>
+              <div class="sp-input-wrap" data-field="regName">
+                <svg class="sp-input-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <circle cx="10" cy="6.8" r="3.1" stroke="currentColor" stroke-width="1.35" />
+                  <path d="M3.8 16.4c.7-2.9 3.1-4.6 6.2-4.6s5.5 1.7 6.2 4.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" />
+                </svg>
+                <input
+                  type="text"
+                  id="regName"
+                  name="displayName"
+                  class="sp-input"
+                  placeholder="e.g. Souvik Kar"
+                  autocomplete="name"
+                />
+              </div>
+            </div>
+
+            <div class="sp-field">
+              <div class="sp-label-row">
+                <label for="regPassword" class="sp-label">Create Password</label>
+                <span class="sp-strength-label" id="pwStrengthLabel">Min 8 chars</span>
+              </div>
+              <div class="sp-input-wrap" data-field="regPassword">
+                <svg class="sp-input-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <rect x="4" y="8.8" width="12" height="8" rx="1.6" stroke="currentColor" stroke-width="1.35" />
+                  <path d="M6.8 8.8V6.4a3.2 3.2 0 1 1 6.4 0v2.4" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" />
+                </svg>
+                <input
+                  type="password"
+                  id="regPassword"
+                  name="newPassword"
+                  class="sp-input sp-input--has-toggle"
+                  placeholder="Create a strong password (min 8 chars)"
+                  autocomplete="new-password"
+                  aria-describedby="regPasswordError"
+                  required
+                />
+                <button
+                  type="button"
+                  class="sp-pw-toggle"
+                  data-pw-toggle="regPassword"
+                  aria-label="Show password"
+                  aria-pressed="false"
+                >Show</button>
+              </div>
+              <div class="sp-strength-track" aria-hidden="true">
+                <div class="sp-strength-bar" id="pwStrengthBar"></div>
+              </div>
+              <p id="regPasswordError" class="sp-error-text" role="alert" hidden></p>
+            </div>
+
+            <div class="sp-field">
+              <div class="sp-label-row">
+                <label for="regConfirm" class="sp-label">Confirm Password</label>
+                <span class="sp-match-badge" id="pwMatchBadge" hidden>Matched</span>
+              </div>
+              <div class="sp-input-wrap" data-field="regConfirm">
+                <svg class="sp-input-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M10 2.5 16.5 5v4.8c0 4-2.7 6.8-6.5 8-3.8-1.2-6.5-4-6.5-8V5L10 2.5Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" />
+                  <path d="M7.2 10.2 9.2 12.2l3.8-4.2" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <input
+                  type="password"
+                  id="regConfirm"
+                  name="confirmPassword"
+                  class="sp-input sp-input--has-toggle"
+                  placeholder="Re-enter your password"
+                  autocomplete="new-password"
+                  aria-describedby="regConfirmError"
+                  required
+                />
+                <button
+                  type="button"
+                  class="sp-pw-toggle"
+                  data-pw-toggle="regConfirm"
+                  aria-label="Show password"
+                  aria-pressed="false"
+                >Show</button>
+              </div>
+              <p id="regConfirmError" class="sp-error-text" role="alert" hidden></p>
+            </div>
+
+            <div class="sp-utility-row">
+              <label class="sp-checkbox-label" for="regRemember">
+                <input type="checkbox" id="regRemember" class="sp-checkbox-input" checked />
+                <span class="sp-checkbox-box" aria-hidden="true">
+                  <svg viewBox="0 0 14 14" fill="none">
+                    <path d="M2.8 7.3L5.6 10l5.6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </span>
+                <span class="sp-checkbox-text">Save profile &amp; auto-sign in</span>
+              </label>
+
+              <button type="button" class="sp-text-link" id="switchToExistingLink">
+                Already a member?
+              </button>
+            </div>
+
+            <button type="submit" id="registerSubmitBtn" class="sp-submit-btn sp-submit-btn--emerald">
+              <span class="sp-btn-spinner" aria-hidden="true" hidden></span>
+              <span class="sp-btn-label">Register ID &amp; Enter</span>
+              <svg class="sp-btn-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M4.5 10h11m-4.2-4.2L15.5 10l-4.2 4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </form>
+        </div>
+
+        <!-- Card Footer -->
+        <div class="sp-card-footer">
+          <span class="sp-card-footer-line" aria-hidden="true"></span>
+          <p class="sp-card-footer-note">
+            Salted SHA-256 credentials stored in local vault DB (<code>IndexedDB</code>) &middot; Plaintext passwords never saved.
+            &nbsp;<button type="button" id="replayIntroBtn" class="sp-inline-replay">Replay intro</button>
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Cinematic Vault-Unlock Transition Overlay -->
+  <div id="unlockOverlay" class="sp-unlock-overlay" hidden aria-live="polite">
+    <div class="sp-unlock-card">
+      <div class="sp-unlock-logo-ring">
+        <img src="./assets/securepixel-logo.jpeg" alt="" width="56" height="56" />
+      </div>
+      <p class="sp-card-kicker" style="margin-bottom:0.35rem;">Identity Verified</p>
+      <h3 class="sp-unlock-title" id="unlockTitle">Welcome to SecurePixel</h3>
+      <p class="sp-unlock-id" id="unlockMemberId">SP-00000</p>
+      <div class="sp-unlock-bar" aria-hidden="true"><span></span></div>
+      <p class="sp-unlock-sub" id="unlockSub">Initializing encrypted steganography workspace…</p>
+    </div>
+  </div>
+
+  <!-- Optional integration config for future backend auth routes -->
+  <script>
+    window.SECUREPIXEL_AUTH_CONFIG = window.SECUREPIXEL_AUTH_CONFIG || {
+      logoSrc: "./assets/securepixel-logo.jpeg",
+      redirectOnSuccess: "./index.html",
+      minPasswordLength: 8,
+      // Set these only if backend server auth routes are deployed later:
+      // loginEndpoint: "/api/auth/login",
+      // registerEndpoint: "/api/auth/register",
+    };
+  </script>
+  <script src="./login.js" defer></script>
+</body>
+</html>
