@@ -1,0 +1,39 @@
+name: Auto-merge feature/api-frontend-integration into main
+
+on:
+  push:
+    branches:
+      - feature/api-frontend-integration
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-merge-api-frontend-integration
+  cancel-in-progress: false
+
+jobs:
+  merge-to-main:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Configure git bot user
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Fetch and merge feature/api-frontend-integration into main
+        run: |
+          git fetch origin feature/api-frontend-integration main
+          if git merge-base --is-ancestor origin/feature/api-frontend-integration main; then
+            echo "main already contains all commits from feature/api-frontend-integration."
+            exit 0
+          fi
+          git merge --no-ff origin/feature/api-frontend-integration -m "Merge branch 'feature/api-frontend-integration' into main"
+          git push origin main

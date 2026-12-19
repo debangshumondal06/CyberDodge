@@ -7,11 +7,31 @@
 const runtimeOverride = typeof window !== "undefined" ? (window.__SECUREPIXEL_CONFIG__ || {}) : {};
 
 function resolveApiBaseUrl() {
-  if (typeof runtimeOverride.apiBaseUrl === "string") {
-    return runtimeOverride.apiBaseUrl.replace(/\/+$/, "");
+  if (typeof runtimeOverride.apiBaseUrl === "string" && runtimeOverride.apiBaseUrl.trim()) {
+    return runtimeOverride.apiBaseUrl.trim().replace(/\/+$/, "");
   }
-  if (typeof window !== "undefined" && window.location.protocol === "file:") {
-    return "http://127.0.0.1:8000";
+  if (typeof window !== "undefined") {
+    if (typeof window.SECUREPIXEL_API_URL === "string" && window.SECUREPIXEL_API_URL.trim()) {
+      return window.SECUREPIXEL_API_URL.trim().replace(/\/+$/, "");
+    }
+    try {
+      const queryApi = new URLSearchParams(window.location.search).get("api");
+      if (queryApi && /^https?:\/\//i.test(queryApi.trim())) {
+        return queryApi.trim().replace(/\/+$/, "");
+      }
+    } catch {
+      // Ignore malformed query string
+    }
+    if (window.location.protocol === "file:") {
+      return "http://127.0.0.1:8000";
+    }
+    const host = window.location.hostname || "127.0.0.1";
+    const port = window.location.port;
+    const isLocalHost = host === "127.0.0.1" || host === "localhost" || host === "0.0.0.0";
+    const isBackendPort = port === "8000" || port === "8001";
+    if (isLocalHost && port && !isBackendPort) {
+      return `http://${host}:8000`;
+    }
   }
   return "";
 }
@@ -29,7 +49,7 @@ export const APP_CONFIG = Object.freeze({
     hide: "/api/hide",
     extract: "/api/extract",
     history: "/api/history",
-    downloads: "/downloads",
+    downloads: "/api/downloads",
   }),
 
   // Verified backend input constraints (client checks are usability hints only; server is authoritative)

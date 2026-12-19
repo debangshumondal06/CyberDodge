@@ -242,19 +242,54 @@ function bootstrap() {
     }
   });
 
-  // Check backend health cleanly without throwing unhandled errors
-  renderApiPills(getState().apiStatus);
-  checkApiHealth()
-    .then(({ ok }) => updateApiStatus(ok ? "online" : "offline"))
-    .catch(() => updateApiStatus("offline"));
+  // Check backend health cleanly without throwing unhandled errors, and auto-retry while offline
+  let apiRetryTimer = null;
+  let apiCheckInFlight = false;
 
-  // Allow clicking API badge to re-check backend status
+  function scheduleApiRetry() {
+    if (apiRetryTimer) return;
+    apiRetryTimer = window.setInterval(() => {
+      if (document.hidden || getState().apiStatus === "online") {
+        if (getState().apiStatus === "online" && apiRetryTimer) {
+          window.clearInterval(apiRetryTimer);
+          apiRetryTimer = null;
+        }
+        return;
+      }
+      runHealthCheck(false);
+    }, 5000);
+  }
+
+  function runHealthCheck(showChecking = false) {
+    if (apiCheckInFlight) return;
+    apiCheckInFlight = true;
+    if (showChecking) updateApiStatus("checking");
+    checkApiHealth()
+      .then(({ ok }) => {
+        updateApiStatus(ok ? "online" : "offline");
+        if (ok && apiRetryTimer) {
+          window.clearInterval(apiRetryTimer);
+          apiRetryTimer = null;
+        } else if (!ok) {
+          scheduleApiRetry();
+        }
+      })
+      .catch(() => {
+        updateApiStatus("offline");
+        scheduleApiRetry();
+      })
+      .finally(() => {
+        apiCheckInFlight = false;
+      });
+  }
+
+  renderApiPills(getState().apiStatus);
+  runHealthCheck(false);
+
+  // Allow clicking API badge to re-check backend status immediately
   document.querySelectorAll("[data-api-status-pill]").forEach((pill) => {
     pill.addEventListener("click", () => {
-      updateApiStatus("checking");
-      checkApiHealth()
-        .then(({ ok }) => updateApiStatus(ok ? "online" : "offline"))
-        .catch(() => updateApiStatus("offline"));
+      runHealthCheck(true);
     });
   });
 

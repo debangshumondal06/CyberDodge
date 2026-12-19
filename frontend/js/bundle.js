@@ -28,11 +28,31 @@
     const runtimeOverride = typeof window !== "undefined" ? (window.__SECUREPIXEL_CONFIG__ || {}) : {};
 
     function resolveApiBaseUrl() {
-      if (typeof runtimeOverride.apiBaseUrl === "string") {
-        return runtimeOverride.apiBaseUrl.replace(/\/+$/, "");
+      if (typeof runtimeOverride.apiBaseUrl === "string" && runtimeOverride.apiBaseUrl.trim()) {
+        return runtimeOverride.apiBaseUrl.trim().replace(/\/+$/, "");
       }
-      if (typeof window !== "undefined" && window.location.protocol === "file:") {
-        return "http://127.0.0.1:8000";
+      if (typeof window !== "undefined") {
+        if (typeof window.SECUREPIXEL_API_URL === "string" && window.SECUREPIXEL_API_URL.trim()) {
+          return window.SECUREPIXEL_API_URL.trim().replace(/\/+$/, "");
+        }
+        try {
+          const queryApi = new URLSearchParams(window.location.search).get("api");
+          if (queryApi && /^https?:\/\//i.test(queryApi.trim())) {
+            return queryApi.trim().replace(/\/+$/, "");
+          }
+        } catch {
+          // Ignore malformed query string
+        }
+        if (window.location.protocol === "file:") {
+          return "http://127.0.0.1:8000";
+        }
+        const host = window.location.hostname || "127.0.0.1";
+        const port = window.location.port;
+        const isLocalHost = host === "127.0.0.1" || host === "localhost" || host === "0.0.0.0";
+        const isBackendPort = port === "8000" || port === "8001";
+        if (isLocalHost && port && !isBackendPort) {
+          return `http://${host}:8000`;
+        }
       }
       return "";
     }
@@ -50,7 +70,7 @@
         hide: "/api/hide",
         extract: "/api/extract",
         history: "/api/history",
-        downloads: "/downloads",
+        downloads: "/api/downloads",
       }),
 
       // Verified backend input constraints (client checks are usability hints only; server is authoritative)
@@ -3721,19 +3741,54 @@
         }
       });
 
-      // Check backend health cleanly without throwing unhandled errors
-      renderApiPills(getState().apiStatus);
-      checkApiHealth()
-        .then(({ ok }) => updateApiStatus(ok ? "online" : "offline"))
-        .catch(() => updateApiStatus("offline"));
+      // Check backend health cleanly without throwing unhandled errors, and auto-retry while offline
+      let apiRetryTimer = null;
+      let apiCheckInFlight = false;
 
-      // Allow clicking API badge to re-check backend status
+      function scheduleApiRetry() {
+        if (apiRetryTimer) return;
+        apiRetryTimer = window.setInterval(() => {
+          if (document.hidden || getState().apiStatus === "online") {
+            if (getState().apiStatus === "online" && apiRetryTimer) {
+              window.clearInterval(apiRetryTimer);
+              apiRetryTimer = null;
+            }
+            return;
+          }
+          runHealthCheck(false);
+        }, 5000);
+      }
+
+      function runHealthCheck(showChecking = false) {
+        if (apiCheckInFlight) return;
+        apiCheckInFlight = true;
+        if (showChecking) updateApiStatus("checking");
+        checkApiHealth()
+          .then(({ ok }) => {
+            updateApiStatus(ok ? "online" : "offline");
+            if (ok && apiRetryTimer) {
+              window.clearInterval(apiRetryTimer);
+              apiRetryTimer = null;
+            } else if (!ok) {
+              scheduleApiRetry();
+            }
+          })
+          .catch(() => {
+            updateApiStatus("offline");
+            scheduleApiRetry();
+          })
+          .finally(() => {
+            apiCheckInFlight = false;
+          });
+      }
+
+      renderApiPills(getState().apiStatus);
+      runHealthCheck(false);
+
+      // Allow clicking API badge to re-check backend status immediately
       document.querySelectorAll("[data-api-status-pill]").forEach((pill) => {
         pill.addEventListener("click", () => {
-          updateApiStatus("checking");
-          checkApiHealth()
-            .then(({ ok }) => updateApiStatus(ok ? "online" : "offline"))
-            .catch(() => updateApiStatus("offline"));
+          runHealthCheck(true);
         });
       });
 
