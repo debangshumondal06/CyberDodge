@@ -1,5 +1,9 @@
-const CACHE_NAME = 'securepixel-shell-v1';
-const SHELL = ['./', './index.html', './style.css', './script.js', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'securepixel-shell-v2-logo';
+const SHELL = [
+  './', './index.html', './css/main.css', './css/assistant.css',
+  './js/bundle.js', './js/animations.js', './js/assistant-engine.js', './js/assistant.js',
+  './manifest.json', './assets/securepixel-logo.jpeg'
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL)));

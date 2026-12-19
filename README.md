@@ -8,6 +8,8 @@ The backend is now organized as an application package instead of one large entr
 
 When an Android user agent is detected, the header exposes a three-line hamburger menubar. It opens a standard application menu with Home, Hide message, Extract message, Activity, How it works, and Install app options. Desktop users keep the full horizontal navigation.
 
+The supplied SP logo is the shared application identity throughout the interface: browser favicon, desktop and mobile branding, footer, assistant avatar, and installed PWA icon all use `frontend/assets/securepixel-logo.jpeg`.
+
 ## Privacy-first AI assistant
 
 The page includes a floating **Ask the assistant** button in the lower corner. This is a deliberately local, knowledge-based assistant rather than a remote/cloud LLM: `frontend/js/assistant-engine.js` answers from the project's own documentation, while `frontend/js/assistant.js` provides the chat UI, navigation shortcuts, optional speech, and accessibility behavior.

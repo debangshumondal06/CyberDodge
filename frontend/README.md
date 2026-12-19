@@ -31,7 +31,7 @@ Defaults to same-origin (`""`) when served by FastAPI (`http://127.0.0.1:8000`).
 frontend/
 ├── index.html
 ├── assets/
-│   ├── icons/brand-mark.svg
+│   ├── securepixel-logo.jpeg  (shared SP application logo)
 │   ├── images/hero-pixel-texture.svg
 │   └── images/preview-placeholder.svg
 ├── css/
@@ -59,6 +59,8 @@ frontend/
 │   └── mocks/
 └── README.md
 ```
+
+The supplied SP logo is used consistently for the browser favicon, desktop header, mobile navigation branding, footer, floating assistant avatar, and installed PWA icon.
 
 ## Backgrounds & animations
 

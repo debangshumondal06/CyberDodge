@@ -101,6 +101,8 @@
   flex-shrink: 0;
   border-radius: 7px;
   display: block;
+  object-fit: contain;
+  background: #050505;
 }
 
 .brand-wordmark {

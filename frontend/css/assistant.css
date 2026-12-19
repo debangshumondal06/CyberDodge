@@ -399,6 +399,17 @@
   animation: sp-a-breathe 4.2s ease-in-out infinite;
 }
 
+.sp-orb-logo {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: contain;
+  background: #050505;
+}
+
 @keyframes sp-a-breathe {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.045); }
