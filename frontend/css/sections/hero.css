@@ -180,6 +180,7 @@
   overflow: hidden;
   background-color: #0a0e0b;
   border: 1px solid rgba(224, 195, 108, 0.45);
+  cursor: crosshair;
   box-shadow:
     0 40px 90px -20px rgba(0, 0, 0, 0.8),
     0 0 0 6px rgba(244, 240, 230, 0.03),
@@ -206,7 +207,8 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
-  opacity: 0.72;
+  opacity: 1;
+  image-rendering: pixelated;
 }
 
 /* Precision percentage-based scanline traversing full height at any screen size */
@@ -286,4 +288,55 @@
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--ivory);
+}
+
+/* ---------- Pixel-art enhancements ---------------------------------- */
+
+/* Pixelated trailing glow behind the scanline (banded, not smooth) */
+.hero-scanline::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+  height: 72px;
+  background: linear-gradient(to top, rgba(224, 195, 108, 0.22), transparent);
+  -webkit-mask-image: repeating-linear-gradient(to top, #000 0 6px, transparent 6px 9px);
+  mask-image: repeating-linear-gradient(to top, #000 0 6px, transparent 6px 9px);
+}
+
+/* Fine pixel-grid shimmer over the whole plate */
+.hero-plate::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(244, 240, 230, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(244, 240, 230, 0.045) 1px, transparent 1px);
+  background-size: 3.125% 4.1667%;
+  mix-blend-mode: screen;
+  animation: sp-pixel-grid 6s steps(6, end) infinite;
+}
+
+@keyframes sp-pixel-grid {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.9; }
+}
+
+/* Stepped breathing glow around the frame */
+.hero-visual-frame::before {
+  animation: sp-frame-glow 5s steps(8, end) infinite alternate;
+}
+
+@keyframes sp-frame-glow {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-plate::before,
+  .hero-visual-frame::before {
+    animation: none;
+  }
 }

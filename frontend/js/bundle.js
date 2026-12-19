@@ -2774,78 +2774,429 @@
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
-      const cols = 20;
-      const rows = 15;
-      const cells = [];
+      const plate = canvas.parentElement;
+      const heroImg = plate ? plate.querySelector(".hero-plate-img") : null;
+      const scanEl = plate ? plate.querySelector(".hero-scanline") : null;
 
+      // ---- Grid -------------------------------------------------------------
+      const cols = 32;
+      const rows = 24;
+      const total = cols * rows;
+      const cx = cols * 0.56;
+      const cy = rows * 0.45;
+
+      // Deterministic hash so the pattern is stable between reloads
+      const hash = (n) => {
+        const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+        return s - Math.floor(s);
+      };
+
+      const heat = new Float32Array(total); // 0..1 decaying glow per cell
+      const tone = new Uint8Array(total);   // 0 = ivory, 1 = brass, 2 = emerald
+
+      const cells = [];
       for (let r = 0; r < rows; r += 1) {
         for (let c = 0; c < cols; c += 1) {
-          // Deterministic pseudo-texture bias toward central architectural plate
-          const dist = Math.hypot((c - cols * 0.54) / cols, (r - rows * 0.46) / rows);
-          if (dist < 0.42 && ((r * 7 + c * 13) % 11) < 3) {
+          const i = r * cols + c;
+          const dist = Math.hypot((c - cx) / cols, (r - cy) / rows);
+          const chance = dist < 0.18 ? 0.62 : dist < 0.34 ? 0.34 : 0.12;
+          if (hash(i + 1) < chance) {
+            const h2 = hash(i + 97);
             cells.push({
+              i,
               c,
               r,
-              phase: (c * 0.45 + r * 0.65) % (Math.PI * 2),
-              speed: 0.45 + ((c + r) % 4) * 0.14,
-              brass: (c + r) % 5 === 0,
+              phase: hash(i + 13) * Math.PI * 2,
+              speed: 0.55 + hash(i + 41) * 1.3,
+              tone: h2 < 0.3 ? 1 : h2 < 0.55 ? 2 : 0,
+              size: hash(i + 7) < 0.1 ? 2 : 1, // a few 2x2 "fat pixels"
             });
           }
         }
       }
 
+      const TONES = [
+        [244, 240, 230], // ivory
+        [224, 195, 108], // brass
+        [86, 176, 128],  // emerald
+      ];
+
+      // ---- Data packets (bits streaming in to be embedded) ------------------
+      const packets = [];
+      function spawnPacket(p, initial) {
+        const vertical = Math.random() < 0.4;
+        p.vertical = vertical;
+        p.dir = 1;
+        p.lane = vertical
+          ? Math.max(1, Math.min(cols - 2, Math.round(cx + (Math.random() - 0.5) * cols * 0.7)))
+          : Math.max(1, Math.min(rows - 2, Math.round(cy + (Math.random() - 0.5) * rows * 0.7)));
+        const target = vertical ? cy : cx;
+        p.pos = initial ? Math.random() * target : -2 - Math.random() * 6;
+        p.target = target + (Math.random() - 0.5) * 3;
+        p.speed = 6 + Math.random() * 9;
+        p.tone = Math.random() < 0.55 ? 1 : 2;
+        p.wait = 0;
+        p.tail = 5 + Math.floor(Math.random() * 4);
+      }
+      for (let k = 0; k < 11; k += 1) {
+        const p = {};
+        spawnPacket(p, true);
+        packets.push(p);
+      }
+
+      // ---- Ripples (embedding pulses) ----------------------------------------
+      const ripples = [];
+      let nextPulse = 0.6;
+
+      // ---- Pointer ---------------------------------------------------------
+      const pointer = { x: -1, y: -1, inside: false };
+
+      // ---- Pixelate lens (real mosaic of the artwork underneath) -----------
+      const art = document.createElement("canvas");
+      art.width = 800;
+      art.height = 600;
+      const artCtx = art.getContext("2d");
+      let artReady = false;
+      function bakeArt() {
+        if (!heroImg || !artCtx) return;
+        try {
+          artCtx.clearRect(0, 0, 800, 600);
+          artCtx.drawImage(heroImg, 0, 0, 800, 600);
+          artReady = true;
+        } catch (e) {
+          artReady = false;
+        }
+      }
+      if (heroImg) {
+        if (heroImg.complete && heroImg.naturalWidth > 0) bakeArt();
+        else heroImg.addEventListener("load", bakeArt, { once: true });
+      }
+      const mosaic = document.createElement("canvas");
+      const mosaicCtx = mosaic.getContext("2d");
+      const lens = { x: 0, y: 0, ready: false };
+
+      let W = 1;
+      let H = 1;
       let rafId = null;
-      let running = true;
+      let running = false;
+      let lastFrame = 0;
+      let lastBits = 0;
+      let lastPacketT = 0;
+      let visible = true;
+      const FRAME_MS = 1000 / 30; // chunky 30fps cadence suits pixel art
 
       function resize() {
         const rect = canvas.getBoundingClientRect();
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        W = Math.max(1, rect.width);
+        H = Math.max(1, rect.height);
+        canvas.width = Math.max(1, Math.floor(W * dpr));
+        canvas.height = Math.max(1, Math.floor(H * dpr));
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function heatAt(c, r, v, t) {
+        if (c < 0 || r < 0 || c >= cols || r >= rows) return;
+        const i = r * cols + c;
+        if (v >= heat[i]) {
+          heat[i] = v;
+          tone[i] = t;
+        }
+      }
+
+      function onMove(e) {
+        const rect = canvas.getBoundingClientRect();
+        pointer.x = e.clientX - rect.left;
+        pointer.y = e.clientY - rect.top;
+        pointer.inside = true;
+      }
+      function onLeave() {
+        pointer.inside = false;
+      }
+      function onDown(e) {
+        const rect = canvas.getBoundingClientRect();
+        ripples.push({
+          x: (e.clientX - rect.left) / (rect.width / cols),
+          y: (e.clientY - rect.top) / (rect.height / rows),
+          born: performance.now() * 0.001,
+          tone: 1,
+          strong: true,
+        });
+      }
+      if (plate) {
+        plate.addEventListener("pointermove", onMove, { passive: true });
+        plate.addEventListener("pointerleave", onLeave, { passive: true });
+        plate.addEventListener("pointerdown", onDown, { passive: true });
+      }
+
+      function drawLens(t, cw, ch) {
+        if (!artReady || !mosaicCtx) return;
+
+        const lw = Math.round(cols * 0.34) * cw;
+        const lh = Math.round(rows * 0.34) * ch;
+
+        // Target position: wander on a slow Lissajous path, or follow the pointer
+        let tx;
+        let ty;
+        if (pointer.inside) {
+          tx = pointer.x - lw / 2;
+          ty = pointer.y - lh / 2;
+        } else {
+          tx = W * (0.5 + 0.2 * Math.sin(t * 0.21)) - lw / 2;
+          ty = H * (0.5 + 0.18 * Math.sin(t * 0.33 + 1.2)) - lh / 2;
+        }
+        tx = Math.max(0, Math.min(W - lw, tx));
+        ty = Math.max(0, Math.min(H - lh, ty));
+        if (!lens.ready) {
+          lens.x = tx;
+          lens.y = ty;
+          lens.ready = true;
+        }
+        lens.x += (tx - lens.x) * 0.12;
+        lens.y += (ty - lens.y) * 0.12;
+        // Snap to the pixel grid so the lens "steps" like a sprite
+        const lx = Math.round(lens.x / cw) * cw;
+        const ly = Math.round(lens.y / ch) * ch;
+
+        // Pixelate in -> resolve -> pixelate out, in discrete block sizes
+        const period = 7;
+        const p = (t % period) / period;
+        const k = 1 - Math.abs(p * 2 - 1); // 0 -> 1 -> 0
+        const levels = [0.25, 0.4, 0.6, 1, 1.6, 2.5];
+        const coarse = 1 - k; // 1 = most pixelated at p=0 / p=1
+        const li = Math.min(levels.length - 1, Math.floor(coarse * levels.length));
+        const block = Math.max(2, Math.round(cw * levels[li]));
+
+        const mw = Math.max(1, Math.ceil(lw / block));
+        const mh = Math.max(1, Math.ceil(lh / block));
+        if (mosaic.width !== mw || mosaic.height !== mh) {
+          mosaic.width = mw;
+          mosaic.height = mh;
+        }
+        mosaicCtx.imageSmoothingEnabled = true;
+        mosaicCtx.clearRect(0, 0, mw, mh);
+        mosaicCtx.drawImage(
+          art,
+          (lx / W) * 800,
+          (ly / H) * 600,
+          (lw / W) * 800,
+          (lh / H) * 600,
+          0,
+          0,
+          mw,
+          mh
+        );
+
+        const alpha = 0.18 + 0.72 * Math.min(1, coarse * 1.15);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(lx, ly, lw, lh);
+        ctx.clip();
+        ctx.imageSmoothingEnabled = false;
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(mosaic, 0, 0, mw, mh, lx, ly, mw * block, mh * block);
+        ctx.globalAlpha = 1;
+        ctx.restore();
+
+        // Corner brackets + tiny readout
+        const b = Math.max(8, Math.round(cw * 0.7));
+        ctx.strokeStyle = "rgba(239, 224, 174, 0.85)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(lx, ly + b); ctx.lineTo(lx, ly); ctx.lineTo(lx + b, ly);
+        ctx.moveTo(lx + lw - b, ly); ctx.lineTo(lx + lw, ly); ctx.lineTo(lx + lw, ly + b);
+        ctx.moveTo(lx + lw, ly + lh - b); ctx.lineTo(lx + lw, ly + lh); ctx.lineTo(lx + lw - b, ly + lh);
+        ctx.moveTo(lx + b, ly + lh); ctx.lineTo(lx, ly + lh); ctx.lineTo(lx, ly + lh - b);
+        ctx.stroke();
+
+        ctx.font = "600 10px 'JetBrains Mono', ui-monospace, monospace";
+        ctx.fillStyle = "rgba(239, 224, 174, 0.9)";
+        ctx.textBaseline = "bottom";
+        ctx.fillText("BLK " + String(block).padStart(2, "0") + "px", lx + 2, ly - 4 < 10 ? ly + lh + 12 : ly - 4);
       }
 
       function draw(now) {
         if (!running) return;
-        const rect = canvas.getBoundingClientRect();
-        const w = rect.width;
-        const h = rect.height;
-        const cw = w / cols;
-        const ch = h / rows;
-
-        ctx.clearRect(0, 0, w, h);
+        rafId = window.requestAnimationFrame(draw);
+        if (now - lastFrame < FRAME_MS) return;
+        const dt = Math.min(0.1, (now - lastFrame) / 1000 || 0.033);
+        lastFrame = now;
 
         const t = now * 0.001;
-        cells.forEach((cell) => {
-          const wave = (Math.sin(t * cell.speed + cell.phase) + 1) * 0.5;
-          const alpha = 0.04 + wave * 0.24;
-          ctx.fillStyle = cell.brass
-            ? `rgba(217, 186, 97, ${alpha.toFixed(3)})`
-            : `rgba(244, 240, 230, ${(alpha * 0.5).toFixed(3)})`;
-          ctx.fillRect(
-            Math.floor(cell.c * cw) + 2,
-            Math.floor(cell.r * ch) + 2,
-            Math.max(2, Math.floor(cw) - 4),
-            Math.max(2, Math.floor(ch) - 4)
-          );
-        });
+        const cw = W / cols;
+        const ch = H / rows;
 
+        // --- decay heat (stepped later at draw time)
+        const decay = Math.pow(0.0009, dt); // ~ fades in 0.45s
+        for (let i = 0; i < total; i += 1) heat[i] *= decay;
+
+        // --- periodic embedding pulse from the plate core
+        if (t >= nextPulse) {
+          ripples.push({ x: cx, y: cy, born: t, tone: 1, strong: false });
+          nextPulse = t + 3.4;
+        }
+        for (let n = ripples.length - 1; n >= 0; n -= 1) {
+          const rp = ripples[n];
+          const age = t - rp.born;
+          const radius = age * (rp.strong ? 15 : 11);
+          const maxR = rp.strong ? 14 : 22;
+          if (radius > maxR) {
+            ripples.splice(n, 1);
+            continue;
+          }
+          const fade = 1 - radius / maxR;
+          const x0 = Math.max(0, Math.floor(rp.x - radius - 2));
+          const x1 = Math.min(cols - 1, Math.ceil(rp.x + radius + 2));
+          const y0 = Math.max(0, Math.floor(rp.y - radius - 2));
+          const y1 = Math.min(rows - 1, Math.ceil(rp.y + radius + 2));
+          for (let r = y0; r <= y1; r += 1) {
+            for (let c = x0; c <= x1; c += 1) {
+              const d = Math.hypot(c + 0.5 - rp.x, r + 0.5 - rp.y);
+              if (Math.abs(d - radius) < 0.85) {
+                heatAt(c, r, 0.35 + 0.65 * fade, rp.tone);
+              }
+            }
+          }
+        }
+
+        // --- scanline coupling: light up cells the CSS scanline passes over
+        if (scanEl) {
+          const sr = scanEl.getBoundingClientRect();
+          const cr = canvas.getBoundingClientRect();
+          const sy = (sr.top - cr.top) / ch;
+          if (sy > -1 && sy < rows + 1) {
+            const row = Math.floor(sy);
+            for (let c = 0; c < cols; c += 1) {
+              if (hash(c * 3.1 + row * 7.7 + Math.floor(t * 6)) < 0.55) {
+                heatAt(c, row, 0.95, (c + row) % 3 === 0 ? 2 : 1);
+              }
+              if (hash(c * 5.3 + row * 2.9 + Math.floor(t * 6)) < 0.25) {
+                heatAt(c, row - 1, 0.6, 0);
+              }
+            }
+          }
+        }
+
+        // --- bit-flip sparkles (LSB flips)
+        if (now - lastBits > 110) {
+          lastBits = now;
+          for (let k = 0; k < 7; k += 1) {
+            const c = Math.floor(Math.random() * cols);
+            const r = Math.floor(Math.random() * rows);
+            const near = Math.hypot((c - cx) / cols, (r - cy) / rows) < 0.4;
+            if (near || Math.random() < 0.3) heatAt(c, r, 1, Math.random() < 0.5 ? 1 : 2);
+          }
+        }
+
+        // --- packets
+        for (let n = 0; n < packets.length; n += 1) {
+          const p = packets[n];
+          if (p.wait > 0) {
+            p.wait -= dt;
+            if (p.wait <= 0) spawnPacket(p, false);
+            continue;
+          }
+          p.pos += p.speed * dt;
+          for (let s = 0; s < p.tail; s += 1) {
+            const q = Math.floor(p.pos) - s;
+            const v = 1 - s / p.tail;
+            if (p.vertical) heatAt(p.lane, q, v, p.tone);
+            else heatAt(q, p.lane, v, p.tone);
+          }
+          if (p.pos >= p.target) {
+            // absorbed into the image: burst of pixels around the impact
+            const bx = p.vertical ? p.lane : Math.round(p.target);
+            const by = p.vertical ? Math.round(p.target) : p.lane;
+            for (let dy = -2; dy <= 2; dy += 1) {
+              for (let dx = -2; dx <= 2; dx += 1) {
+                const d = Math.hypot(dx, dy);
+                if (d <= 2.2 && Math.random() < 0.75) heatAt(bx + dx, by + dy, 1 - d / 3, p.tone);
+              }
+            }
+            p.wait = 0.4 + Math.random() * 1.8;
+          }
+        }
+
+        // --- pointer trail
+        if (pointer.inside) {
+          const pc = Math.floor(pointer.x / cw);
+          const pr = Math.floor(pointer.y / ch);
+          for (let dy = -1; dy <= 1; dy += 1) {
+            for (let dx = -1; dx <= 1; dx += 1) {
+              const d = Math.abs(dx) + Math.abs(dy);
+              if (d < 3) heatAt(pc + dx, pr + dy, d === 0 ? 1 : d === 1 ? 0.7 : 0.4, d === 0 ? 0 : 1);
+            }
+          }
+        }
+
+        // ================= render =================
+        ctx.clearRect(0, 0, W, H);
+
+        // Pixelate lens first (sits under the glowing pixels)
+        drawLens(t, cw, ch);
+
+        // Ambient shimmering pixels, quantized to 5 brightness steps
+        for (let n = 0; n < cells.length; n += 1) {
+          const cell = cells[n];
+          const wave = (Math.sin(t * cell.speed + cell.phase) + 1) * 0.5;
+          const stepped = Math.floor(wave * 5) / 5;
+          const base = 0.05 + stepped * 0.3;
+          const h = heat[cell.i];
+          const a = Math.min(1, base + h * 0.7);
+          const col = h > 0.25 ? TONES[tone[cell.i]] : TONES[cell.tone];
+          ctx.fillStyle = "rgba(" + col[0] + "," + col[1] + "," + col[2] + "," + a.toFixed(2) + ")";
+          const px = Math.floor(cell.c * cw) + 1;
+          const py = Math.floor(cell.r * ch) + 1;
+          const sz = cell.size;
+          ctx.fillRect(px, py, Math.ceil(cw * sz) - 2, Math.ceil(ch * sz) - 2);
+        }
+
+        // Pure heat pixels (packets, ripples, scan, pointer) on cells outside the ambient set
+        for (let i = 0; i < total; i += 1) {
+          const h = heat[i];
+          if (h < 0.08) continue;
+          const q = Math.ceil(h * 4) / 4; // 4 discrete glow steps
+          const col = TONES[tone[i]];
+          const c = i % cols;
+          const r = (i - c) / cols;
+          ctx.fillStyle = "rgba(" + col[0] + "," + col[1] + "," + col[2] + "," + (q * 0.85).toFixed(2) + ")";
+          ctx.fillRect(Math.floor(c * cw) + 1, Math.floor(r * ch) + 1, Math.ceil(cw) - 2, Math.ceil(ch) - 2);
+          if (q >= 1) {
+            // hot pixel gets a bright core
+            ctx.fillStyle = "rgba(255, 250, 230, 0.9)";
+            const m = Math.max(2, Math.floor(cw * 0.3));
+            ctx.fillRect(Math.floor(c * cw) + 1 + m, Math.floor(r * ch) + 1 + m, Math.ceil(cw) - 2 - m * 2, Math.ceil(ch) - 2 - m * 2);
+          }
+        }
+      }
+
+      function start() {
+        if (running || document.hidden || !visible) return;
+        running = true;
+        lastFrame = 0;
         rafId = window.requestAnimationFrame(draw);
+      }
+      function stop() {
+        running = false;
+        if (rafId) window.cancelAnimationFrame(rafId);
+        rafId = null;
       }
 
       resize();
       window.addEventListener("resize", resize, { passive: true });
+      if ("ResizeObserver" in window) new ResizeObserver(resize).observe(canvas);
       document.addEventListener("visibilitychange", () => {
-        if (document.hidden) {
-          running = false;
-          if (rafId) window.cancelAnimationFrame(rafId);
-        } else if (!running && !prefersReducedMotion()) {
-          running = true;
-          rafId = window.requestAnimationFrame(draw);
-        }
+        if (document.hidden) stop();
+        else start();
       });
-
-      rafId = window.requestAnimationFrame(draw);
+      if ("IntersectionObserver" in window) {
+        new IntersectionObserver((entries) => {
+          visible = entries[0].isIntersecting;
+          if (visible) start();
+          else stop();
+        }, { threshold: 0.01 }).observe(canvas);
+      }
+      start();
     }
 
     function initScrollReveals() {
