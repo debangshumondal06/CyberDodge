@@ -45,7 +45,7 @@
   var CONSENT_KEY = "securepixel-assistant-terms-v1";
   var IDLE_WIPE_MS = 10 * 60 * 1000;
   // Keep the assistant self-contained and use the supplied, always-available brand asset.
-  var LOGO_SRC = "./assets/icons/brand-mark.svg";
+  var LOGO_SRC = "./assets/securepixel-logo.jpeg";
 
   function readConsent() {
     try { return window.sessionStorage.getItem(CONSENT_KEY) === "1"; } catch (err) { return false; }
