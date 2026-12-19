@@ -4,7 +4,9 @@ SecurePixel is a local-first image steganography MVP. It encrypts a text message
 
 ## What changed in this polished version
 
-The backend is now organized as an application package instead of one large entrypoint. API routing, configuration, database access, image I/O, encryption, metrics, and presentation formatting each have a focused module. The frontend has a clearer workspace layout, live backend connection status, file chips, character counting, loading states, activity history, responsive behavior, touch-friendly controls, safe-area support, and installable PWA metadata for Android and desktop browsers.
+The backend is now organized as an application package instead of one large entrypoint. API routing, configuration, database access, image I/O, encryption, metrics, and presentation formatting each have a focused module. The frontend has a clearer workspace layout, live backend connection status, file chips, character counting, loading states, activity history, responsive behavior, touch-friendly controls, safe-area support, installable PWA metadata, and Android OS detection for Android and desktop browsers.
+
+When an Android user agent is detected, the header exposes a three-line hamburger menubar. It opens a standard application menu with Home, Hide message, Extract message, Activity, How it works, and Install app options. Desktop users keep the full horizontal navigation.
 
 ## Project structure
 

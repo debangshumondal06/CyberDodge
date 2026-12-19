@@ -16,8 +16,10 @@
   <header class="topbar">
     <a class="brand" href="#home" aria-label="SecurePixel home"><span class="brand-mark">SP</span><span><strong>SecurePixel</strong><small>Secure Image Steganography</small></span></a>
     <nav aria-label="Main navigation"><a class="active" href="#home">Workspace</a><a href="#how-it-works">How it works</a><a href="#history">Activity</a></nav>
-    <div class="header-actions"><button class="install-btn hidden" id="install-app" type="button">Install app</button><div class="connection-pill" id="connection-pill"><span class="connection-dot"></span><span id="api-status">Checking backend</span></div></div>
+    <div class="header-actions"><button class="install-btn hidden" id="install-app" type="button">Install app</button><div class="connection-pill" id="connection-pill"><span class="connection-dot"></span><span id="api-status">Checking backend</span></div><button class="android-menu-trigger hidden" id="android-menu-trigger" type="button" aria-label="Open application menu" aria-controls="android-menu" aria-expanded="false"><span></span><span></span><span></span></button></div>
   </header>
+  <div class="android-menu-backdrop hidden" id="android-menu-backdrop"></div>
+  <aside class="android-menu hidden" id="android-menu" aria-label="Application menu"><div class="android-menu-head"><div><strong>SecurePixel</strong><small>Application menu</small></div><button id="android-menu-close" type="button" aria-label="Close application menu">×</button></div><nav><a href="#home"><span>⌂</span>Home</a><a href="#hide-card"><span>↑</span>Hide message</a><a href="#extract-card"><span>↓</span>Extract message</a><a href="#history"><span>◷</span>Activity</a><a href="#how-it-works"><span>i</span>How it works</a><button id="android-install-menu" type="button"><span>＋</span>Install app</button></nav><div class="android-menu-foot">Local-first · No cloud upload</div></aside>
 
   <main id="home" class="container">
     <section class="hero">

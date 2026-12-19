@@ -6,6 +6,7 @@
   const backendOrigin = window.SECUREPIXEL_API_URL || queryApi || (isBackendPage ? '' : `http://${reachableHost}:8000`);
   const API = `${backendOrigin}/api`;
   const DOWNLOADS = `${backendOrigin}/downloads`;
+  const isAndroid = /Android/i.test(navigator.userAgent || '');
   let installPrompt = null;
 
   function setStatus(el, text, type = '') { el.textContent = text; el.className = `status ${type}`; }
@@ -77,8 +78,18 @@
     } catch (_) { list.innerHTML = '<div class="empty-history">Backend history will appear here when FastAPI is running.</div>'; }
   }
   $('refresh-history').addEventListener('click', loadHistory);
-  window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); installPrompt = event; $('install-app').classList.remove('hidden'); });
-  $('install-app').addEventListener('click', async () => { if (!installPrompt) return; installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; $('install-app').classList.add('hidden'); });
+  const menuTrigger = $('android-menu-trigger'), menu = $('android-menu'), menuBackdrop = $('android-menu-backdrop');
+  const closeAndroidMenu = () => { menu.classList.add('hidden'); menuBackdrop.classList.add('hidden'); menuTrigger.setAttribute('aria-expanded', 'false'); document.body.classList.remove('menu-open'); };
+  const openAndroidMenu = () => { menu.classList.remove('hidden'); menuBackdrop.classList.remove('hidden'); menuTrigger.setAttribute('aria-expanded', 'true'); document.body.classList.add('menu-open'); };
+  if (isAndroid) menuTrigger.classList.remove('hidden');
+  menuTrigger.addEventListener('click', () => menu.classList.contains('hidden') ? openAndroidMenu() : closeAndroidMenu());
+  $('android-menu-close').addEventListener('click', closeAndroidMenu); menuBackdrop.addEventListener('click', closeAndroidMenu);
+  menu.querySelectorAll('a').forEach((link) => link.addEventListener('click', closeAndroidMenu));
+  window.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeAndroidMenu(); });
+  const showInstallButtons = () => { $('install-app').classList.remove('hidden'); $('android-install-menu').classList.add('available'); };
+  const launchInstall = async () => { if (!installPrompt) return; installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; $('install-app').classList.add('hidden'); $('android-install-menu').classList.remove('available'); closeAndroidMenu(); };
+  $('install-app').addEventListener('click', launchInstall); $('android-install-menu').addEventListener('click', launchInstall);
+  window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); installPrompt = event; showInstallButtons(); });
   window.addEventListener('appinstalled', () => { $('install-app').classList.add('hidden'); });
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) navigator.serviceWorker.register('service-worker.js').catch(() => {});
   checkHealth(); loadHistory();
