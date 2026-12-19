@@ -8,6 +8,18 @@ The backend is now organized as an application package instead of one large entr
 
 When an Android user agent is detected, the header exposes a three-line hamburger menubar. It opens a standard application menu with Home, Hide message, Extract message, Activity, How it works, and Install app options. Desktop users keep the full horizontal navigation.
 
+## Privacy-first AI assistant
+
+The page includes a floating **Ask the assistant** button in the lower corner. This is a deliberately local, knowledge-based assistant rather than a remote/cloud LLM: `frontend/js/assistant-engine.js` answers from the project's own documentation, while `frontend/js/assistant.js` provides the chat UI, navigation shortcuts, optional speech, and accessibility behavior.
+
+Before the first chat in a browser session, the assistant requires acknowledgement that SecurePixel is for **educational and research purposes only** and must be used responsibly, without harming, deceiving, harassing, spying on, stealing from, or otherwise targeting anyone. It refuses harmful or unauthorized-use requests, prompt-injection requests, attempts to access other users' data, and unsafe requests involving exploitation or self-harm.
+
+Personal-data protection is applied before routing a question. Passwords, API keys, tokens, email addresses, phone numbers, card numbers, government IDs, IP addresses, dates of birth, addresses, names, and long secret-like strings are detected and replaced with placeholders. The raw question is not displayed, sent to a model, logged, or persisted. The assistant only reads coarse page context—current section, backend status, and whether a file is selected—and never reads the message, password, image, or recovered-text fields.
+
+Assistant chat is held in memory for the current page only. **New chat**, page close/reload, and the idle cleanup timer clear it; only the session-scoped terms acknowledgement may be retained in `sessionStorage`. Voice input is opt-in because the browser may use its own speech service; users should never speak passwords or personal details. Browser speech output is optional and stays off by default.
+
+This privacy boundary applies to the assistant itself. The main hide/recover workflow still sends the selected image, message, and password to the local FastAPI backend for processing, as documented below. Generated stego images and non-secret operational metadata are retained by that backend according to its configured storage behavior.
+
 ## Project structure
 
 ```text

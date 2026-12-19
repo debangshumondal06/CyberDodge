@@ -37,3 +37,6 @@
 /* Helpers & responsive adaptations */
 @import url("./utilities.css");
 @import url("./responsive.css");
+
+/* Privacy-first in-browser assistant */
+@import url("./assistant.css");
