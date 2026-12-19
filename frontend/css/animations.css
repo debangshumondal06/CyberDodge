@@ -97,8 +97,12 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  padding-right: 0.06em; /* italic overhang would otherwise be clipped */
-  margin-right: -0.06em;
+  /* background-clip:text only paints inside the element's box, so give the box
+     room for the italic overhang on every side (the left of "p"/"s", the tail of
+     "g", the right of "t"), then cancel it with equal negative margins so the
+     headline layout does not move. */
+  padding: 0.08em 0.16em 0.24em 0.16em;
+  margin: -0.08em -0.16em -0.24em -0.16em;
 }
 
 /* ---------- Typewriter eyebrow ------------------------------------------ */

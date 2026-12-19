@@ -72,6 +72,12 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  /* Room for the italic overhang so the gradient clip never cuts a letter
+     (also covers the no-JS case, where the em is not split into words). */
+  padding: 0.08em 0.16em 0.24em;
+  margin: -0.08em -0.16em -0.24em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 .hero-supporting {
