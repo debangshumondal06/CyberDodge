@@ -46,24 +46,36 @@
         if (window.location.protocol === "file:") {
           return "http://127.0.0.1:8000";
         }
+        const host = window.location.hostname || "127.0.0.1";
+        const port = window.location.port;
+        const isLocalHost = host === "127.0.0.1" || host === "localhost" || host === "0.0.0.0";
+        const isBackendPort = port === "8000" || port === "8001";
+        if (isLocalHost && port && !isBackendPort) {
+          return `http://${host === "0.0.0.0" ? "127.0.0.1" : host}:8000`;
+        }
       }
       return "";
     }
 
     /**
      * Extra API origins probed (in order) when the primary one does not answer.
-     * Only used for local development servers on a non-backend port, where the
-     * API may live on :8000 while the UI is served from elsewhere.
+     * Only used for file:// or local development servers so IPv4/IPv6 loopback
+     * differences and reverse-proxied local setups always connect cleanly.
      */
     function resolveApiFallbacks() {
       if (typeof window === "undefined") return [];
       if (typeof runtimeOverride.apiBaseUrl === "string" && runtimeOverride.apiBaseUrl.trim()) return [];
+      if (typeof window.SECUREPIXEL_API_URL === "string" && window.SECUREPIXEL_API_URL.trim()) return [];
+      if (window.location.protocol === "file:") {
+        return ["http://localhost:8000"];
+      }
       const host = window.location.hostname || "127.0.0.1";
       const port = window.location.port;
       const isLocalHost = host === "127.0.0.1" || host === "localhost" || host === "0.0.0.0";
       const isBackendPort = port === "8000" || port === "8001";
-      if (window.location.protocol !== "file:" && isLocalHost && port && !isBackendPort) {
-        return [`http://${host}:8000`];
+      if (isLocalHost && port && !isBackendPort) {
+        const alt = host === "localhost" ? "http://127.0.0.1:8000" : "http://localhost:8000";
+        return [alt, ""];
       }
       return [];
     }
