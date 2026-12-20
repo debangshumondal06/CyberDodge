@@ -171,11 +171,11 @@
           <article class="sp-spec-tile">
             <span class="sp-spec-kicker">Vault Registry</span>
             <strong class="sp-spec-value" id="memberCountReadout">0 Saved</strong>
-            <span class="sp-spec-sub">IndexedDB + Local DB</span>
+            <span class="sp-spec-sub" id="memberSyncReadout">Checking Server DB…</span>
           </article>
           <article class="sp-spec-tile">
             <span class="sp-spec-kicker">Credential Hash</span>
-            <strong class="sp-spec-value">SHA-256</strong>
+            <strong class="sp-spec-value">scrypt</strong>
             <span class="sp-spec-sub">Per-member random salt</span>
           </article>
           <article class="sp-spec-tile">
@@ -507,7 +507,7 @@
         <div class="sp-card-footer">
           <span class="sp-card-footer-line" aria-hidden="true"></span>
           <p class="sp-card-footer-note">
-            Salted SHA-256 credentials stored in local vault DB (<code>IndexedDB</code>) &middot; Plaintext passwords never saved.
+            <span id="vaultStorageNote">Salted <code>scrypt</code> credentials synced across all devices via the SecurePixel server DB.</span>
             &nbsp;<button type="button" id="replayIntroBtn" class="sp-inline-replay">Replay intro</button>
           </p>
         </div>
@@ -529,15 +529,12 @@
     </div>
   </div>
 
-  <!-- Optional integration config for future backend auth routes -->
+  <script src="./runtime-config.js"></script>
   <script>
     window.SECUREPIXEL_AUTH_CONFIG = window.SECUREPIXEL_AUTH_CONFIG || {
       logoSrc: "./assets/securepixel-logo.jpeg",
       redirectOnSuccess: "./index.html",
       minPasswordLength: 8,
-      // Set these only if backend server auth routes are deployed later:
-      // loginEndpoint: "/api/auth/login",
-      // registerEndpoint: "/api/auth/register",
     };
   </script>
   <script src="./login.js" defer></script>

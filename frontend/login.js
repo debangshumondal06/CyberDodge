@@ -26,6 +26,8 @@
   const brandLogoFallback = document.getElementById("brandLogoFallback");
   const authCard = document.getElementById("authCard");
   const memberCountReadout = document.getElementById("memberCountReadout");
+  const memberSyncReadout = document.getElementById("memberSyncReadout");
+  const vaultStorageNote = document.getElementById("vaultStorageNote");
 
   const cardKicker = document.getElementById("cardKicker");
   const cardTitle = document.getElementById("cardTitle");
@@ -81,6 +83,109 @@
   let activeMode = "existing";
   let isSubmitting = false;
   let cachedMembers = [];
+  let serverOnline = false;
+  let activeApiBase = "";
+
+  /* ------------------------------------------------------------------------
+     Shared Backend API Origin Resolution (works on Render, FastAPI,
+     Live Server, file://, and separate-host runtime-config.js)
+     ------------------------------------------------------------------------ */
+  function resolveApiCandidates() {
+    const runtime = window.__SECUREPIXEL_CONFIG__ || {};
+    if (typeof runtime.apiBaseUrl === "string" && runtime.apiBaseUrl.trim()) {
+      return [runtime.apiBaseUrl.trim().replace(/\/+$/, "")];
+    }
+    if (typeof window.SECUREPIXEL_API_URL === "string" && window.SECUREPIXEL_API_URL.trim()) {
+      return [window.SECUREPIXEL_API_URL.trim().replace(/\/+$/, "")];
+    }
+    try {
+      const q = new URLSearchParams(window.location.search).get("api");
+      if (q && /^https?:\/\//i.test(q.trim())) {
+        return [q.trim().replace(/\/+$/, "")];
+      }
+    } catch { /* ignore */ }
+    if (window.location.protocol === "file:") {
+      return ["http://127.0.0.1:8000", "http://localhost:8000"];
+    }
+    const host = window.location.hostname || "127.0.0.1";
+    const port = window.location.port;
+    const isLocalHost = host === "127.0.0.1" || host === "localhost" || host === "0.0.0.0";
+    const isBackendPort = port === "8000" || port === "8001";
+    if (isLocalHost && port && !isBackendPort) {
+      const primary = `http://${host === "0.0.0.0" ? "127.0.0.1" : host}:8000`;
+      const alt = host === "localhost" ? "http://127.0.0.1:8000" : "http://localhost:8000";
+      return [primary, alt, ""];
+    }
+    return [""];
+  }
+
+  async function apiFetch(path, options = {}, timeoutMs = 8000) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const url = `${activeApiBase}${path}`;
+      const resp = await fetch(url, Object.assign({}, options, { signal: controller.signal }));
+      let data = null;
+      try { data = await resp.json(); } catch { data = null; }
+      return { ok: resp.ok, status: resp.status, data };
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+
+  function updateSyncUI(online) {
+    serverOnline = Boolean(online);
+    if (memberSyncReadout) {
+      memberSyncReadout.textContent = serverOnline ? "Synced · All Devices" : "Offline · This Device Only";
+      memberSyncReadout.style.color = serverOnline ? "var(--sp-success)" : "var(--sp-warning)";
+    }
+    if (vaultStorageNote) {
+      vaultStorageNote.innerHTML = serverOnline
+        ? "Salted <code>scrypt</code> credentials synced across all devices via the SecurePixel server DB."
+        : "API offline — using local browser storage on this device only. Start the backend to sync all devices.";
+    }
+  }
+
+  async function probeServerMembers() {
+    const candidates = resolveApiCandidates();
+    for (const base of candidates) {
+      activeApiBase = base;
+      try {
+        const res = await apiFetch("/api/auth/members", { method: "GET" }, 5000);
+        if (res.ok && res.data && Array.isArray(res.data.members)) {
+          updateSyncUI(true);
+          return res.data.members;
+        }
+      } catch {
+        // try next candidate
+      }
+    }
+    updateSyncUI(false);
+    return null;
+  }
+
+  async function loadMergedMembers() {
+    const localMembers = await getAllLocalMembers();
+    const serverMembers = await probeServerMembers();
+    const map = new Map();
+    for (const m of localMembers) {
+      if (m && m.memberId) map.set(m.memberId.toUpperCase(), Object.assign({}, m, { source: "local" }));
+    }
+    if (Array.isArray(serverMembers)) {
+      for (const m of serverMembers) {
+        if (m && m.memberId) {
+          const id = m.memberId.toUpperCase();
+          const prev = map.get(id) || {};
+          map.set(id, Object.assign({}, prev, m, { memberId: id, source: "server" }));
+        }
+      }
+    }
+    const list = Array.from(map.values()).sort(
+      (a, b) => new Date(b.lastLoginAt || b.createdAt || 0) - new Date(a.lastLoginAt || a.createdAt || 0)
+    );
+    cachedMembers = list;
+    return list;
+  }
 
   /* ------------------------------------------------------------------------
      Logo Handling (Exact Bold 3D SP Emblem)
@@ -342,7 +447,7 @@
     } catch { /* ignore */ }
   }
 
-  async function getAllMembers() {
+  async function getAllLocalMembers() {
     const map = new Map();
     for (const m of readLocalMirror()) {
       if (m && m.memberId) map.set(m.memberId.toUpperCase(), m);
@@ -366,14 +471,12 @@
       });
       db.close();
     }
-    const list = Array.from(map.values()).sort(
+    return Array.from(map.values()).sort(
       (a, b) => new Date(b.lastLoginAt || b.createdAt || 0) - new Date(a.lastLoginAt || a.createdAt || 0)
     );
-    cachedMembers = list;
-    return list;
   }
 
-  async function saveMemberRecord(record) {
+  async function saveLocalMemberRecord(record) {
     const normalized = Object.assign({}, record, { memberId: record.memberId.toUpperCase() });
     const db = await openMemberDB();
     if (db) {
@@ -392,7 +495,6 @@
     const existing = readLocalMirror().filter((m) => (m.memberId || "").toUpperCase() !== normalized.memberId);
     existing.unshift(normalized);
     writeLocalMirror(existing);
-    cachedMembers = existing;
     return normalized;
   }
 
@@ -762,7 +864,7 @@
     setButtonLoading(loginSubmitBtn, true, "Authenticate & Enter", "Verifying…");
 
     try {
-      // Optional backend API adapter
+      // Optional custom adapter
       if (typeof config.onAuthenticate === "function") {
         const res = await config.onAuthenticate({ userId: id, password: pw, rememberMe: loginRemember.checked });
         if (!res || !res.ok) throw new Error((res && res.message) || "Invalid Member ID or password.");
@@ -771,25 +873,106 @@
         return;
       }
 
-      if (config.loginEndpoint) {
-        const resp = await fetch(config.loginEndpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ userId: id, password: pw, rememberMe: loginRemember.checked }),
-        });
-        const payload = await resp.json().catch(() => null);
-        if (!resp.ok) throw new Error((payload && (payload.detail || payload.message)) || "Invalid credentials.");
-        writeAuthSession({ memberId: id, displayName: (payload && payload.displayName) || id, isNew: false, remember: loginRemember.checked });
-        launchUnlockRedirect({ memberId: id, displayName: (payload && payload.displayName) || id, isNew: false });
-        return;
+      // 1. Primary path: authenticate against shared FastAPI server DB (works across ALL devices)
+      let triedServer = false;
+      try {
+        if (!serverOnline) await probeServerMembers();
+        if (serverOnline || config.loginEndpoint) {
+          triedServer = true;
+          const endpoint = config.loginEndpoint || "/api/auth/login";
+          const res = await apiFetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ userId: id, password: pw }),
+          });
+
+          if (res.ok && res.data && res.data.member) {
+            const m = res.data.member;
+            updateSyncUI(true);
+            writeAuthSession({
+              memberId: m.memberId,
+              displayName: m.displayName || m.memberId,
+              isNew: false,
+              remember: loginRemember.checked,
+            });
+            setBanner("success", `Verified ${m.memberId}. Opening SecurePixel…`);
+            launchUnlockRedirect({
+              memberId: m.memberId,
+              displayName: m.displayName || m.memberId,
+              isNew: false,
+            });
+            return;
+          }
+
+          if (res.status === 401) {
+            throw new Error((res.data && res.data.detail) || "Incorrect password for this Member ID. Please try again.");
+          }
+
+          // If this ID was registered earlier ONLY on this laptop's IndexedDB, auto-migrate it
+          // to the shared server DB once verified with the matching password!
+          if (res.status === 404) {
+            const localMembers = await getAllLocalMembers();
+            const localMatch = localMembers.find((m) => m.memberId === id && m.salt && m.passwordHash);
+            if (localMatch) {
+              const candidateHash = await hashPassword(pw, localMatch.salt);
+              if (candidateHash !== localMatch.passwordHash) {
+                throw new Error("Incorrect password for this Member ID. Please try again.");
+              }
+              if (pw.length >= config.minPasswordLength) {
+                const mig = await apiFetch("/api/auth/register", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    userId: localMatch.memberId,
+                    displayName: localMatch.displayName || localMatch.memberId,
+                    password: pw,
+                  }),
+                });
+                if (mig.ok && mig.data && mig.data.member) {
+                  const synced = mig.data.member;
+                  writeAuthSession({
+                    memberId: synced.memberId,
+                    displayName: synced.displayName || synced.memberId,
+                    isNew: false,
+                    remember: loginRemember.checked,
+                  });
+                  setBanner("success", `Verified & synced ${synced.memberId} to all devices. Opening SecurePixel…`);
+                  launchUnlockRedirect({
+                    memberId: synced.memberId,
+                    displayName: synced.displayName || synced.memberId,
+                    isNew: false,
+                  });
+                  return;
+                }
+              }
+            }
+            throw new Error(
+              (res.data && res.data.detail) ||
+                `Member ID "${id}" was not found in the vault database. Switch to "New Member" to register it.`
+            );
+          }
+
+          if (res.status >= 400 && res.status < 500) {
+            throw new Error((res.data && (res.data.detail || res.data.message)) || "Authentication failed.");
+          }
+        }
+      } catch (serverErr) {
+        if (triedServer && serverErr && serverErr.name !== "AbortError" && !/failed to fetch|network/i.test(serverErr.message || "")) {
+          throw serverErr;
+        }
+        updateSyncUI(false);
       }
 
-      // Local Persistent Vault DB lookup (IndexedDB + localStorage mirror)
-      const members = await getAllMembers();
-      const record = members.find((m) => m.memberId === id);
+      // 2. Fallback only when server API is unreachable (offline mode)
+      const localMembers = await getAllLocalMembers();
+      const record = localMembers.find((m) => m.memberId === id && m.salt && m.passwordHash);
 
       if (!record) {
-        throw new Error(`Member ID "${id}" was not found in the vault database. Switch to "New Member" to register it.`);
+        throw new Error(
+          serverOnline
+            ? `Member ID "${id}" was not found in the vault database.`
+            : `Server API is offline and "${id}" is not saved on this device. Start the backend server to sign in across devices.`
+        );
       }
 
       const candidateHash = await hashPassword(pw, record.salt);
@@ -798,7 +981,7 @@
       }
 
       record.lastLoginAt = new Date().toISOString();
-      await saveMemberRecord(record);
+      await saveLocalMemberRecord(record);
 
       writeAuthSession({
         memberId: record.memberId,
@@ -807,7 +990,7 @@
         remember: loginRemember.checked,
       });
 
-      setBanner("success", `Verified ${record.memberId}. Opening SecurePixel…`);
+      setBanner("success", `Verified ${record.memberId} (offline mode). Opening SecurePixel…`);
       launchUnlockRedirect({
         memberId: record.memberId,
         displayName: record.displayName || record.memberId,
@@ -872,45 +1055,79 @@
     setButtonLoading(registerSubmitBtn, true, "Register ID & Enter", "Registering…");
 
     try {
-      const members = await getAllMembers();
-      if (members.some((m) => m.memberId === id)) {
-        throw new Error(`Member ID "${id}" is already registered. Tap "New ID" or sign in under Existing Member.`);
+      // 1. Primary path: save into shared FastAPI server DB so ALL devices can see & log in!
+      let savedOnServer = false;
+      let serverMember = null;
+      let triedServer = false;
+
+      try {
+        if (!serverOnline) await probeServerMembers();
+        if (serverOnline || config.registerEndpoint) {
+          triedServer = true;
+          const endpoint = config.registerEndpoint || "/api/auth/register";
+          const res = await apiFetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ userId: id, displayName, password: pw }),
+          });
+          if (res.ok && res.data && res.data.member) {
+            savedOnServer = true;
+            serverMember = res.data.member;
+            updateSyncUI(true);
+          } else {
+            throw new Error(
+              (res.data && (res.data.detail || res.data.message)) ||
+                `Could not register Member ID "${id}" (HTTP ${res.status}).`
+            );
+          }
+        }
+      } catch (serverErr) {
+        if (triedServer && serverErr && serverErr.name !== "AbortError" && !/failed to fetch|network/i.test(serverErr.message || "")) {
+          throw serverErr;
+        }
+        updateSyncUI(false);
       }
 
-      if (config.registerEndpoint) {
-        const resp = await fetch(config.registerEndpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ userId: id, displayName, password: pw }),
-        });
-        const payload = await resp.json().catch(() => null);
-        if (!resp.ok) throw new Error((payload && (payload.detail || payload.message)) || "Registration failed.");
+      // Check local duplicate only if server was unreachable
+      if (!savedOnServer) {
+        const localMembers = await getAllLocalMembers();
+        if (localMembers.some((m) => m.memberId === id)) {
+          throw new Error(`Member ID "${id}" is already registered on this device. Tap "New ID" or sign in under Existing Member.`);
+        }
       }
 
-      // Store salted SHA-256 hash inside IndexedDB + localStorage mirror
+      // Mirror salted SHA-256 backup locally (never plaintext!)
       const salt = randomHex(16);
       const passwordHash = await hashPassword(pw, salt);
       const nowIso = new Date().toISOString();
 
-      await saveMemberRecord({
-        memberId: id,
-        displayName: displayName || id,
+      await saveLocalMemberRecord({
+        memberId: (serverMember && serverMember.memberId) || id,
+        displayName: (serverMember && serverMember.displayName) || displayName || id,
         salt,
         passwordHash,
-        createdAt: nowIso,
-        lastLoginAt: nowIso,
+        createdAt: (serverMember && serverMember.createdAt) || nowIso,
+        lastLoginAt: (serverMember && serverMember.lastLoginAt) || nowIso,
       });
+
+      const finalId = (serverMember && serverMember.memberId) || id;
+      const finalName = (serverMember && serverMember.displayName) || displayName || id;
 
       // Automatic sign-in right after registration
       writeAuthSession({
-        memberId: id,
-        displayName: displayName || id,
+        memberId: finalId,
+        displayName: finalName,
         isNew: true,
         remember: regRemember.checked,
       });
 
-      setBanner("success", `Registered ${id} successfully. Signing you in automatically…`);
-      launchUnlockRedirect({ memberId: id, displayName: displayName || id, isNew: true });
+      setBanner(
+        savedOnServer ? "success" : "warning",
+        savedOnServer
+          ? `Registered ${finalId} on shared server DB — works on all devices! Signing you in…`
+          : `API offline: registered ${finalId} on this device only. Signing you in…`
+      );
+      launchUnlockRedirect({ memberId: finalId, displayName: finalName, isNew: true });
     } catch (err) {
       setBanner("error", err && err.message ? err.message : "Could not register Member ID.");
       shakeCard();
@@ -1185,7 +1402,7 @@
       setBanner("success", "Signed out cleanly. Select a member profile or register a new ID.");
     }
 
-    const members = await getAllMembers();
+    const members = await loadMergedMembers();
     renderSavedProfiles(members);
     regUserId.value = generateMemberId(members.map((m) => m.memberId));
 

@@ -32,3 +32,27 @@ class HistoryItem(BaseModel):
     message_size: int
     encryption_algorithm: str
     created_at: datetime
+
+
+class RegisterRequest(BaseModel):
+    userId: str
+    password: str
+    displayName: Optional[str] = ""
+
+
+class LoginRequest(BaseModel):
+    userId: str
+    password: str
+
+
+class MemberPublic(BaseModel):
+    memberId: str
+    displayName: str
+    createdAt: Optional[str] = None
+    lastLoginAt: Optional[str] = None
+
+
+class AuthResponse(BaseModel):
+    success: bool
+    member: MemberPublic
+    message: str

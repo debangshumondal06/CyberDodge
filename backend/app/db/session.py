@@ -8,7 +8,7 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 Base = declarative_base()
 
 def init_db() -> None:
-    from app.db.models import ProcessingHistory  # noqa: F401
+    from app.db.models import Member, ProcessingHistory  # noqa: F401
     Base.metadata.create_all(bind=engine)
 
 def get_db():
