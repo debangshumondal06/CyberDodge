@@ -65,8 +65,8 @@ export const APP_CONFIG = Object.freeze({
   prototypeVersion: "1.0.0",
   apiBaseUrl: resolveApiBaseUrl(),
   apiFallbackUrls: Object.freeze(resolveApiFallbacks()),
-  requestTimeoutMs: 45_000,
-  healthTimeoutMs: 6_000,
+  requestTimeoutMs: 60_000,
+  healthTimeoutMs: 15_000,
 
   endpoints: Object.freeze({
     health: "/api/health",

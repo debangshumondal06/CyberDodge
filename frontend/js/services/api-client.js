@@ -41,6 +41,9 @@ function mapStatusToFriendlyMessage(status, detail) {
   if (status === 401 || status === 403) return "Authentication failed. Verify your password and try again.";
   if (status === 404) return "The requested resource was not found on the server.";
   if (status === 413) return "The uploaded image exceeds the server size limit.";
+  if (status === 502 || status === 503 || status === 504) {
+    return "The server is waking up or restarting. Please wait a few seconds and try again.";
+  }
   if (status >= 500) return "The processing service encountered an internal error. Please try again.";
   return "The request could not be completed. Please try again.";
 }
@@ -55,6 +58,7 @@ export async function apiRequest(path, { method = "GET", body = undefined, heade
       method,
       body,
       headers,
+      cache: method === "GET" ? "no-store" : "default",
       signal: controller.signal,
     });
   } catch (err) {

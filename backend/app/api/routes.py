@@ -4,6 +4,7 @@ import uuid
 import cv2
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from app.core.config import API_PREFIX, UPLOAD_DIR
 from app.db.models import Member, ProcessingHistory
@@ -95,37 +96,58 @@ def login_member(body: LoginRequest, db: Session = Depends(get_db)):
         "message": f"Verified {member_id}.",
     }
 
+def _process_hide(raw: bytes, filename_in: str | None, message: str, password: str):
+    raw_size = len(raw)
+    original = decode_image(raw, filename_in)
+    del raw
+    payload = encrypt_message(message, password)
+    capacity = capacity_bits(original)
+    if len(payload) * 8 + 32 > capacity:
+        max_bytes = max(0, capacity // 8 - 4 - 53)
+        raise HTTPException(400, f"Message is too large for this image. Approximate available encrypted payload: {max_bytes:,} bytes.")
+    stego = embed_payload(original, payload, capacity=capacity)
+    output_bytes = encode_png(stego)
+    filename = f"securepixel_{uuid.uuid4().hex[:12]}.png"
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    (UPLOAD_DIR / filename).write_bytes(output_bytes)
+    metrics = calculate_metrics(original, stego, raw_size, len(output_bytes), capacity)
+    width, height = int(original.shape[1]), int(original.shape[0])
+    return filename, output_bytes, metrics, width, height
+
+
+def _process_extract(raw: bytes, filename_in: str | None, password: str):
+    image = decode_image(raw, filename_in)
+    del raw
+    try:
+        message = decrypt_payload(extract_payload(image), password)
+    except (ValueError, CryptoError) as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return message, int(image.shape[1]), int(image.shape[0])
+
+
 @router.post("/hide")
 async def hide_message(cover_image: UploadFile = File(...), message: str = Form(...), password: str = Form(...), db: Session = Depends(get_db)):
     if not message.strip():
         raise HTTPException(400, "Please enter a message to hide.")
     validate_password(password)
     raw = await cover_image.read()
-    original = decode_image(raw, cover_image.filename)
-    payload = encrypt_message(message, password)
-    capacity = capacity_bits(original)
-    if len(payload) * 8 + 32 > capacity:
-        max_bytes = max(0, capacity // 8 - 4 - 53)
-        raise HTTPException(400, f"Message is too large for this image. Approximate available encrypted payload: {max_bytes:,} bytes.")
-    stego = embed_payload(original, payload)
-    output_bytes = encode_png(stego)
-    filename = f"securepixel_{uuid.uuid4().hex[:12]}.png"
-    UPLOAD_DIR.mkdir(exist_ok=True)
-    (UPLOAD_DIR / filename).write_bytes(output_bytes)
-    metrics = calculate_metrics(original, stego, len(raw), len(output_bytes), capacity)
-    db.add(ProcessingHistory(operation="Hide", original_filename=cover_image.filename or "cover", output_filename=filename, image_width=original.shape[1], image_height=original.shape[0], message_size=len(message.encode("utf-8"))))
+    filename, output_bytes, metrics, width, height = await run_in_threadpool(
+        _process_hide, raw, cover_image.filename, message, password
+    )
+    del raw
+    db.add(ProcessingHistory(operation="Hide", original_filename=cover_image.filename or "cover", output_filename=filename, image_width=width, image_height=height, message_size=len(message.encode("utf-8"))))
     db.commit()
     return {"success": True, "filename": filename, "image_base64": png_data_uri(output_bytes), "metrics": metrics}
 
 @router.post("/extract")
 async def extract_message(stego_image: UploadFile = File(...), password: str = Form(...), db: Session = Depends(get_db)):
     validate_password(password)
-    image = decode_image(await stego_image.read(), stego_image.filename)
-    try:
-        message = decrypt_payload(extract_payload(image), password)
-    except (ValueError, CryptoError) as exc:
-        raise HTTPException(400, str(exc)) from exc
-    db.add(ProcessingHistory(operation="Extract", original_filename=stego_image.filename or "stego", output_filename=None, image_width=image.shape[1], image_height=image.shape[0], message_size=len(message.encode("utf-8"))))
+    raw = await stego_image.read()
+    message, width, height = await run_in_threadpool(
+        _process_extract, raw, stego_image.filename, password
+    )
+    del raw
+    db.add(ProcessingHistory(operation="Extract", original_filename=stego_image.filename or "stego", output_filename=None, image_width=width, image_height=height, message_size=len(message.encode("utf-8"))))
     db.commit()
     return {"success": True, "message": message}
 
