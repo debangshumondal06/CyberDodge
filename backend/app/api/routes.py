@@ -2,7 +2,7 @@ from datetime import datetime
 from pathlib import Path
 import uuid
 import cv2
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 from sqlalchemy.orm import Session
 
 from app.core.config import API_PREFIX, UPLOAD_DIR
@@ -30,12 +30,14 @@ def validate_password(password: str) -> None:
         raise HTTPException(400, "Password must be at least 8 characters.")
 
 @router.get("/health")
-def health():
+def health(response: Response):
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
     return {"status": "ok", "service": "SecurePixel API", "version": "1.0.0"}
 
 
 @router.get("/auth/members")
-def list_members(db: Session = Depends(get_db)):
+def list_members(response: Response, db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
     rows = db.query(Member).order_by(Member.last_login_at.desc()).limit(50).all()
     return {"members": [format_member_public(row) for row in rows]}
 

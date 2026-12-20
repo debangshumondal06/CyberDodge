@@ -85,11 +85,25 @@
   let cachedMembers = [];
   let serverOnline = false;
   let activeApiBase = "";
+  let syncRetryTimer = null;
+  let syncProbePromise = null;
 
   /* ------------------------------------------------------------------------
      Shared Backend API Origin Resolution (works on Render, FastAPI,
-     Live Server, file://, and separate-host runtime-config.js)
+     Live Server, LAN IPs on mobile, file://, and runtime-config.js)
      ------------------------------------------------------------------------ */
+  function isPrivateOrLocalHost(host) {
+    return (
+      host === "127.0.0.1" ||
+      host === "localhost" ||
+      host === "0.0.0.0" ||
+      /^192\.168\.\d+\.\d+$/.test(host) ||
+      /^10\.\d+\.\d+\.\d+$/.test(host) ||
+      /^172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+$/.test(host) ||
+      host.endsWith(".local")
+    );
+  }
+
   function resolveApiCandidates() {
     const runtime = window.__SECUREPIXEL_CONFIG__ || {};
     if (typeof runtime.apiBaseUrl === "string" && runtime.apiBaseUrl.trim()) {
@@ -109,22 +123,25 @@
     }
     const host = window.location.hostname || "127.0.0.1";
     const port = window.location.port;
-    const isLocalHost = host === "127.0.0.1" || host === "localhost" || host === "0.0.0.0";
     const isBackendPort = port === "8000" || port === "8001";
-    if (isLocalHost && port && !isBackendPort) {
-      const primary = `http://${host === "0.0.0.0" ? "127.0.0.1" : host}:8000`;
-      const alt = host === "localhost" ? "http://127.0.0.1:8000" : "http://localhost:8000";
-      return [primary, alt, ""];
+    if (isPrivateOrLocalHost(host) && port && !isBackendPort) {
+      const primaryHost = host === "0.0.0.0" ? "127.0.0.1" : host;
+      const list = [`http://${primaryHost}:8000`];
+      if (host === "localhost") list.push("http://127.0.0.1:8000");
+      else if (host === "127.0.0.1") list.push("http://localhost:8000");
+      list.push("");
+      return list;
     }
     return [""];
   }
 
-  async function apiFetch(path, options = {}, timeoutMs = 8000) {
+  async function apiFetch(path, options = {}, timeoutMs = 15000) {
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), timeoutMs);
     try {
       const url = `${activeApiBase}${path}`;
-      const resp = await fetch(url, Object.assign({}, options, { signal: controller.signal }));
+      const fetchOpts = Object.assign({ cache: "no-store" }, options, { signal: controller.signal });
+      const resp = await fetch(url, fetchOpts);
       let data = null;
       try { data = await resp.json(); } catch { data = null; }
       return { ok: resp.ok, status: resp.status, data };
@@ -135,33 +152,80 @@
 
   function updateSyncUI(online) {
     serverOnline = Boolean(online);
+    if (serverOnline && syncRetryTimer) {
+      window.clearInterval(syncRetryTimer);
+      syncRetryTimer = null;
+    }
     if (memberSyncReadout) {
-      memberSyncReadout.textContent = serverOnline ? "Synced · All Devices" : "Offline · This Device Only";
+      memberSyncReadout.textContent = serverOnline ? "Synced · All Devices" : "Reconnecting · Retry";
       memberSyncReadout.style.color = serverOnline ? "var(--sp-success)" : "var(--sp-warning)";
+      memberSyncReadout.style.cursor = "pointer";
+      memberSyncReadout.setAttribute("role", "button");
+      memberSyncReadout.setAttribute("tabindex", "0");
+      memberSyncReadout.title = serverOnline
+        ? "Connected to shared server database — click to refresh saved Member IDs"
+        : "Server database unreachable (may be waking up) — click to retry now";
     }
     if (vaultStorageNote) {
       vaultStorageNote.innerHTML = serverOnline
         ? "Salted <code>scrypt</code> credentials synced across all devices via the SecurePixel server DB."
-        : "API offline — using local browser storage on this device only. Start the backend to sync all devices.";
+        : "Server DB unreachable or waking up — retrying automatically. Local accounts stay on this device until synced.";
     }
   }
 
-  async function probeServerMembers() {
-    const candidates = resolveApiCandidates();
-    for (const base of candidates) {
-      activeApiBase = base;
-      try {
-        const res = await apiFetch("/api/auth/members", { method: "GET" }, 5000);
-        if (res.ok && res.data && Array.isArray(res.data.members)) {
-          updateSyncUI(true);
-          return res.data.members;
-        }
-      } catch {
-        // try next candidate
+  function scheduleSyncRetry() {
+    if (syncRetryTimer) return;
+    syncRetryTimer = window.setInterval(async () => {
+      if (document.hidden || isSubmitting) return;
+      if (serverOnline) {
+        window.clearInterval(syncRetryTimer);
+        syncRetryTimer = null;
+        return;
       }
+      const members = await loadMergedMembers();
+      renderSavedProfiles(members);
+      if (serverOnline && syncRetryTimer) {
+        window.clearInterval(syncRetryTimer);
+        syncRetryTimer = null;
+      }
+    }, 4000);
+  }
+
+  async function probeServerMembers() {
+    if (syncProbePromise) return syncProbePromise;
+    syncProbePromise = (async () => {
+      try {
+        const candidates = resolveApiCandidates();
+        for (const base of candidates) {
+          activeApiBase = base;
+          try {
+            const ts = Date.now();
+            const res = await apiFetch(`/api/auth/members?_t=${ts}`, { method: "GET" }, 15000);
+            if (res.ok && res.data && Array.isArray(res.data.members)) {
+              updateSyncUI(true);
+              return res.data.members;
+            }
+          } catch {
+            // try next candidate
+          }
+        }
+        updateSyncUI(false);
+        scheduleSyncRetry();
+        return null;
+      } finally {
+        syncProbePromise = null;
+      }
+    })();
+    return syncProbePromise;
+  }
+
+  async function refreshSavedMembers() {
+    if (isSubmitting) return;
+    if (memberSyncReadout && !syncProbePromise) {
+      memberSyncReadout.textContent = "Syncing…";
     }
-    updateSyncUI(false);
-    return null;
+    const members = await loadMergedMembers();
+    renderSavedProfiles(members);
   }
 
   async function loadMergedMembers() {
@@ -652,6 +716,9 @@
      Hydrate Saved Profiles from Database
      ------------------------------------------------------------------------ */
   function renderSavedProfiles(members) {
+    const serverCount = members.filter((m) => m.source === "server").length;
+    const localOnlyCount = members.filter((m) => m.source === "local").length;
+
     if (memberCountReadout) {
       memberCountReadout.textContent = `${members.length} ${members.length === 1 ? "Member" : "Saved"}`;
     }
@@ -660,13 +727,23 @@
     if (!members.length) {
       savedProfilesWrap.hidden = true;
       loginIdBadge.hidden = true;
-      loginUserIdHelp.textContent = "First time here? Switch to New Member to register an ID automatically.";
+      loginUserIdHelp.textContent = serverOnline
+        ? "No Member IDs registered on the server yet. Register under New Member — it will work on every laptop & phone."
+        : "Connecting to shared server database… If this stays offline, start the backend or check apiBaseUrl.";
       loginUserIdHelp.hidden = false;
       return;
     }
 
     savedProfilesWrap.hidden = false;
-    loginUserIdHelp.hidden = true;
+    if (serverOnline && localOnlyCount > 0) {
+      loginUserIdHelp.textContent = `${localOnlyCount} ID${localOnlyCount === 1 ? " is" : "s are"} saved only on this device (not yet on mobile). Sign in with ${localOnlyCount === 1 ? "its" : "their"} password once to sync to all devices.`;
+      loginUserIdHelp.hidden = false;
+    } else if (!serverOnline && serverCount === 0) {
+      loginUserIdHelp.textContent = "Showing local-only IDs on this device. Start the server DB to sync across mobile devices.";
+      loginUserIdHelp.hidden = false;
+    } else {
+      loginUserIdHelp.hidden = true;
+    }
 
     members.slice(0, 6).forEach((member) => {
       const btn = document.createElement("button");
@@ -1384,6 +1461,30 @@
   if (replayIntroBtn) {
     replayIntroBtn.addEventListener("click", () => playIntro());
   }
+
+  if (memberSyncReadout) {
+    memberSyncReadout.addEventListener("click", () => {
+      refreshSavedMembers();
+    });
+    memberSyncReadout.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        refreshSavedMembers();
+      }
+    });
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && !isSubmitting) {
+      refreshSavedMembers();
+    }
+  });
+
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted && !isSubmitting) {
+      refreshSavedMembers();
+    }
+  });
 
   /* ------------------------------------------------------------------------
      Bootstrap
